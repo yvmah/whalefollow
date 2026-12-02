@@ -7,7 +7,7 @@ Week: Wednesday-to-Tuesday in US Eastern time, unless WF_FROM / WF_TO are set. F
 switches to the coming week, so the dashboard is always tracking the upcoming slate.
 Caches (Kalshi entry prices, kickoff times) live in state/cache.json between runs.
 """
-import json, os, sys, time
+import json, os, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import whale_live as wl
@@ -15,6 +15,58 @@ import whale_live as wl
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(ROOT, "state", "cache.json")
 OUT = os.path.join(ROOT, "docs", "state.json")
+NTFY = os.environ.get("NTFY_TOPIC") or "whalefollow-f318bacaefd8"   # phone alerts: subscribe to this topic in the ntfy app
+SITE = "https://yvmah.github.io/whalefollow/"
+
+def bet_key(b):
+    return "|".join(str(b.get(k)) for k in ("bettor", "title", "side", "date"))
+
+def pick(b):
+    t, side = b.get("title") or "", b.get("side") or ""
+    if t.startswith("Spread:"):
+        fav, line = t[7:].split("(")[0].strip(), t.split("(")[-1].rstrip(")").lstrip("-")
+        return f"{fav} -{line}" if side == fav else f"{side} +{line} vs {fav}"
+    if "O/U" in t:
+        return f"{side} {t.split('O/U')[-1].strip()} ({t.split(':')[0]})"
+    if t.startswith("Will "):
+        team = t[5:].split(" win on")[0].split(" vs")[0]
+        return f"{team} to win" if side.lower() == "yes" else f"{team} not to win"
+    return f"{side} ML ({t})"
+
+def american(p):
+    if p is None or p <= 0 or p >= 1: return "n/a"
+    return f"{-round(p / (1 - p) * 100)}" if p >= .5 else f"+{round((1 - p) / p * 100)}"
+
+def push(title, body, tags):
+    try:   # JSON publish so team names with accents are fine
+        data = json.dumps({"topic": NTFY, "title": title, "message": body, "tags": [tags], "click": SITE}).encode("utf-8")
+        req = urllib.request.Request("https://ntfy.sh/", data=data, method="POST", headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=15).read()
+    except Exception as e:
+        print("ntfy failed:", e)
+
+def notify(prev, state):
+    """Phone alerts for bets that are new or newly settled since the last run (same week only)."""
+    if not NTFY or not prev or (prev.get("from"), prev.get("to")) != (state.get("from"), state.get("to")):
+        return 0
+    old = {bet_key(b): b["status"] for b in prev.get("bets", [])}
+    week = sum(b.get("u_pnl") or 0 for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
+    sent = 0
+    for b in state["bets"]:
+        if b.get("watch") or b["status"].startswith("SKIP"):
+            continue
+        k, was = bet_key(b), old.get(bet_key(b))
+        if b["status"] == "OPEN" and was is None:
+            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u\nKalshi {american(b.get('kalshi'))} "
+                 f"({round((b.get('kalshi') or 0) * 100)}c) vs his {round(b['his'] * 100, 1)}c", "whale")
+            sent += 1
+        elif b["status"] in ("W", "L") and was not in ("W", "L"):
+            u = b.get("u_pnl") or 0
+            push(f"{'Won' if b['status'] == 'W' else 'Lost'} {u:+.2f}u: {pick(b)}",
+                 f"{b['bettor']} · {b['units']:.1f}u at Kalshi {american(b.get('kalshi'))}\nWeek so far: {week:+.2f}u",
+                 "white_check_mark" if b["status"] == "W" else "x")
+            sent += 1
+    return sent
 
 def week_range(now=None):
     et = (now or datetime.now(timezone.utc)) - timedelta(hours=5)          # Eastern (standard time; close enough for a date)
@@ -35,6 +87,11 @@ def main():
             eng.price_cache = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in c.get("prices", {}).items()}
         except Exception as e:
             print("cache ignored:", e)
+    prev = None
+    try:
+        prev = json.load(open(OUT))
+    except Exception:
+        pass
     t0 = time.time()
     eng.refresh()
     state = json.loads(eng.snapshot())
@@ -45,6 +102,7 @@ def main():
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     json.dump({"starts": eng.starts, "prices": {"|".join(map(str, k)): v for k, v in eng.price_cache.items()}},
               open(CACHE, "w"), separators=(",", ":"))
+    print("alerts sent:", notify(prev, state))
     n = {s: sum(b["status"].startswith(s) for b in state["bets"]) for s in ("OPEN", "W", "L", "SKIP")}
     print(f"{frm} to {to}: {len(state['bets'])} bets {n}, errors {state['errors']}, {state['took_s']}s")
     if state["status"] != "ok" and not state["bets"]:
