@@ -3,7 +3,8 @@
 One refresh for GitHub Actions: pull every followed bettor's fills, price and grade them on Kalshi
 (same rules as the desktop app), and write docs/state.json for the GitHub Pages dashboard.
 
-Week: the current Wednesday-to-Tuesday NFL week in US Eastern time, unless WF_FROM / WF_TO are set.
+Week: Wednesday-to-Tuesday in US Eastern time, unless WF_FROM / WF_TO are set. From Tuesday 8 PM ET on it
+switches to the coming week, so the dashboard is always tracking the upcoming slate.
 Caches (Kalshi entry prices, kickoff times) live in state/cache.json between runs.
 """
 import json, os, sys, time
@@ -17,6 +18,8 @@ OUT = os.path.join(ROOT, "docs", "state.json")
 
 def week_range(now=None):
     et = (now or datetime.now(timezone.utc)) - timedelta(hours=5)          # Eastern (standard time; close enough for a date)
+    if et.weekday() == 1 and et.hour >= 20:                                # Tuesday 8 PM ET: roll to the coming week
+        et += timedelta(days=1)
     start = et.date() - timedelta(days=(et.weekday() - 2) % 7)             # back to Wednesday
     return start.isoformat(), (start + timedelta(days=6)).isoformat()
 
