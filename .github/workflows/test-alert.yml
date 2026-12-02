@@ -1,15 +1,15 @@
 name: test-alert
 
 on:
-  workflow_dispatch:   # "Run workflow" sends one test push to the phone alerts topic
+  workflow_dispatch:   # "Run workflow" sends one sample push to the phone alerts topic
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Send test push
+      - name: Send sample push
         run: |
-          curl -sS -w '\nHTTP %{http_code}\n' -H "Title: WhaleFollow test alert" -H "Tags: whale" \
-            -H "Click: https://yvmah.github.io/whalefollow/" \
-            -d "If you can see this, phone alerts are working. Real ones come when a bettor makes a new bet or one settles." \
+          printf 'TEST · lightotunnel35 · CFB SPREAD · 0.6u\nBet on Kalshi up to 55c (-122). Skip above that.\nHis price 52.4c · Kalshi was 52c' > msg.txt
+          curl -sS -w '\nHTTP %{http_code}\n' -H "Title: TEST New bet: Buffalo +7.5 vs Toledo" -H "Tags: whale" \
+            -H "Click: https://yvmah.github.io/whalefollow/" --data-binary @msg.txt \
             https://ntfy.sh/whalefollow-f318bacaefd8
