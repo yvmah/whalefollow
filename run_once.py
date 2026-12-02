@@ -37,6 +37,10 @@ def american(p):
     if p is None or p <= 0 or p >= 1: return "n/a"
     return f"{-round(p / (1 - p) * 100)}" if p >= .5 else f"+{round((1 - p) / p * 100)}"
 
+def max_price(b):
+    """Most you can pay on Kalshi and still follow: his price + 3c, rounded down to a whole cent."""
+    return int(round(b["his"] * 100 + 3, 6)) / 100
+
 def push(title, body, tags):
     try:   # JSON publish so team names with accents are fine
         data = json.dumps({"topic": NTFY, "title": title, "message": body, "tags": [tags], "click": SITE}).encode("utf-8")
@@ -57,8 +61,10 @@ def notify(prev, state):
             continue
         k, was = bet_key(b), old.get(bet_key(b))
         if b["status"] == "OPEN" and was is None:
-            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u\nKalshi {american(b.get('kalshi'))} "
-                 f"({round((b.get('kalshi') or 0) * 100)}c) vs his {round(b['his'] * 100, 1)}c", "whale")
+            mx = max_price(b)
+            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u\n"
+                 f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
+                 f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] in ("W", "L") and was not in ("W", "L"):
             u = b.get("u_pnl") or 0
