@@ -1,0 +1,15 @@
+name: test-alert
+
+on:
+  workflow_dispatch:   # "Run workflow" sends one test push to the phone alerts topic
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send test push
+        run: |
+          curl -sS -w '\nHTTP %{http_code}\n' -H "Title: WhaleFollow test alert" -H "Tags: whale" \
+            -H "Click: https://yvmah.github.io/whalefollow/" \
+            -d "If you can see this, phone alerts are working. Real ones come when a bettor makes a new bet or one settles." \
+            https://ntfy.sh/whalefollow-f318bacaefd8
