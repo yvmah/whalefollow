@@ -54,7 +54,7 @@ input[type=date],select{background:var(--chip);color:var(--text);border:1px soli
 @media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:span 2}.feed .row{grid-template-columns:76px minmax(0,1fr) 78px 92px 96px}.feed .row>div:nth-child(3),.feed .row>div:nth-child(6){display:none}}
 
 .top .live a{color:var(--muted)}
-@media (max-width:600px){.app{padding:10px 12px 32px}.feed .row{grid-template-columns:62px minmax(0,1fr) 70px 96px;gap:8px;padding:11px 12px}.feed .row>div:nth-child(3),.feed .row>div:nth-child(4),.feed .row>div:nth-child(6){display:none}.pick b{font-size:14px}.kpi .v{font-size:21px}.kpi.hero .v{font-size:28px}.ph{padding:11px 12px}.lb .b{padding:11px 12px}.badge.SKIP{white-space:normal;text-align:right}}</style></head><body>
+@media (max-width:600px){.app{padding:10px 12px 32px}.feed .row{grid-template-columns:62px minmax(0,1fr) 70px 96px;gap:8px;padding:11px 12px}.feed .row>div:nth-child(3),.feed .row>div:nth-child(4),.feed .row>div:nth-child(6){display:none}.pick b{font-size:14px}.kpi .v{font-size:21px}.kpi.hero .v{font-size:28px}.ph{padding:11px 12px}.lb .b{padding:11px 12px}.badge.SKIP{white-space:normal;text-align:right}.mx{white-space:normal}.st .rr{white-space:normal;text-align:right;font-size:12px}}.mx{font-size:11px;color:var(--amber);margin-top:2px;white-space:nowrap}</style></head><body>
 <div class="app" id="main">
  <div class="top"><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 3 3 7-7"/><path d="M15 7h4v4"/></svg></div><div><h1>WhaleFollow</h1><div class="sub" id="range">Loading…</div></div></div>
   <div class="ctl"><div class="live"><span class="pulse" id="pulse"></span><span id="upd">loading…</span></div></div></div>
@@ -114,7 +114,7 @@ function feed() {
       <div class="pick"><b>${esc(pk.p)}</b><div class="m">${esc(pk.sub)}</div></div>
       <div class="who"><b>${esc(b.bettor)}</b>${b.watch ? '<span class="tag">watch</span>' : ''}<div class="m">$${Math.round(b.cost).toLocaleString()} bet</div></div>
       <div class="odds"><b>${am(b.his)}</b><div class="m">${(b.his * 100).toFixed(1)}¢</div></div>
-      <div class="odds"><b>${am(b.kalshi)}</b><div class="m">${b.kalshi != null ? (b.kalshi * 100).toFixed(0) + '¢' : 'n/a'}${dc}</div></div>
+      <div class="odds"><b>${am(b.kalshi)}</b><div class="m">${b.kalshi != null ? (b.kalshi * 100).toFixed(0) + '¢' : 'n/a'}${dc}</div>${b.status === 'OPEN' ? `<div class="mx" title="Most you can pay on Kalshi and still follow (his price + 3¢). Skip above this.">max ${Math.floor(b.his * 100 + 3 + 1e-6)}¢ · ${am(Math.floor(b.his * 100 + 3 + 1e-6) / 100)}</div>` : ''}</div>
       <div class="units">${b.units.toFixed(1)}u</div><div class="st">${res}</div></div>`;
   }).join('');
 }
