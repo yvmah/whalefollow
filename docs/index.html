@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhaleFollow</title><meta name="robots" content="noindex">
+<style>
+/* VOICE  a sportsbook screen: dense, calm, numbers first
+   IDEA   an odds board: one row per bet, odds aligned in columns
+   PICTURE the bet feed itself, with the units curve beside it
+   COLOUR navy board, green for won, red for lost, blue for open
+   LAYOUT stat strip, then feed left and curve + leaderboard right */
+:root{color-scheme:dark;--bg:#0a0f1c;--panel:#111827;--panel2:#0e1525;--line:#1e293b;--text:#e5e9f2;--muted:#8a94a8;--faint:#6b7589;--blue:#3b82f6;--green:#22c55e;--red:#f05252;--amber:#f5a524;--chip:#1a2335}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.app{max-width:1280px;margin:0 auto;padding:10px 24px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;min-height:56px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.top input,.top button,.top select{app-region:no-drag;-webkit-app-region:no-drag}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#22c55e);display:grid;place-items:center}
+.logo svg{width:18px;height:18px}.brand h1{font-size:17px;margin:0;font-weight:700}.brand .sub{color:var(--muted);font-size:12px}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ctl label{color:var(--muted);font-size:12px}
+input[type=date],select{background:var(--chip);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;color-scheme:dark}
+.btn{background:var(--chip);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}.btn:hover{border-color:#2f3b55}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;padding:11px 18px;font-size:15px}
+.btn:focus-visible,.chipb:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.live{display:inline-flex;align-items:center;gap:7px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--muted)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--green);animation:p 2s infinite}.pulse.stale{background:var(--amber);animation:none}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+.kpis{display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.kpi .l{color:var(--muted);font-size:12px;font-weight:500}.kpi .v{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpi .s{color:var(--muted);font-size:12px;margin-top:2px}.kpi.hero .v{font-size:34px}
+.pos{color:var(--green)}.neg{color:var(--red)}.mut{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.ph h2{font-size:14.5px;margin:0;font-weight:650}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chipb{background:var(--chip);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}.chipb span{opacity:.75}.chipb.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.feed .row{display:grid;grid-template-columns:98px minmax(0,1.7fr) minmax(0,1fr) 84px 112px 58px 112px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.feed .row:last-child{border-bottom:0}.feed .row.hdr{padding:9px 16px;color:var(--faint);font-size:11.5px;letter-spacing:.02em;background:var(--panel2)}.r{text-align:right}
+.feed .row.skip{opacity:.55}.feed .row.watch{opacity:.7}
+.when .sp{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:5px;padding:2px 6px;background:#1d2a44;color:#93b4ff}.when .t{color:var(--muted);font-size:12px;margin-top:4px}
+.pick b{font-size:14.5px;font-weight:650}.pick .m,.who .m{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who b{font-weight:600}
+.odds{font-variant-numeric:tabular-nums;text-align:right}.odds b{font-size:15px;font-weight:650}.odds .m{color:var(--muted);font-size:12px;white-space:nowrap}
+.diff{display:inline-block;font-size:11px;font-weight:650;border-radius:5px;padding:1px 6px;margin-left:4px}.diff.g{background:rgba(34,197,94,.14);color:var(--green)}.diff.y{background:rgba(245,165,36,.14);color:var(--amber)}.diff.r{background:rgba(240,82,82,.14);color:var(--red)}
+.units{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}.st{text-align:right}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:650;white-space:nowrap}
+.badge.W{background:rgba(34,197,94,.15);color:var(--green)}.badge.L{background:rgba(240,82,82,.15);color:var(--red)}.badge.OPEN{background:rgba(59,130,246,.16);color:#8db4ff}.badge.SKIP{background:var(--chip);color:var(--muted);font-weight:500}
+.rr{font-size:12.5px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{padding:34px 16px;text-align:center;color:var(--muted)}
+.lb .b{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:2px 10px}.lb .b:last-child{border-bottom:0}
+.lb .n{font-weight:650}.lb .tr{color:var(--muted);font-size:12px}.lb .u{font-size:17px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.lb .meta{color:var(--muted);font-size:12px;text-align:right;white-space:nowrap}
+.lb .b.watch{opacity:.6}.tag{font-size:10.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted);margin-left:6px}
+#chart{position:relative;padding:8px 12px 4px}#chart svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:#0b1222;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;display:none;max-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.foot{color:var(--faint);font-size:12px;margin-top:16px;line-height:1.55;max-width:900px}
+.gate{min-height:100vh;display:grid;place-items:center;text-align:center;padding:40px}.gate h1{font-size:34px;margin:16px 0 8px}.gate p{color:var(--muted);max-width:520px;margin:0 auto 22px;font-size:15.5px}
+.bigicon{width:84px;height:84px;border-radius:20px;background:linear-gradient(135deg,#3b82f6,#22c55e);display:grid;place-items:center;margin:0 auto}.bigicon svg{width:46px;height:46px}
+@media (max-width:1120px){.grid2{grid-template-columns:1fr}.kpi .v{font-size:22px}.kpi.hero .v{font-size:28px}}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:span 2}.feed .row{grid-template-columns:76px minmax(0,1fr) 78px 92px 96px}.feed .row>div:nth-child(3),.feed .row>div:nth-child(6){display:none}}
+
+.top .live a{color:var(--muted)}
+@media (max-width:600px){.app{padding:10px 12px 32px}.feed .row{grid-template-columns:62px minmax(0,1fr) 70px 96px;gap:8px;padding:11px 12px}.feed .row>div:nth-child(3),.feed .row>div:nth-child(4),.feed .row>div:nth-child(6){display:none}.pick b{font-size:14px}.kpi .v{font-size:21px}.kpi.hero .v{font-size:28px}.ph{padding:11px 12px}.lb .b{padding:11px 12px}.badge.SKIP{white-space:normal;text-align:right}}</style></head><body>
+<div class="app" id="main">
+ <div class="top"><div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#0a0f1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 3 3 7-7"/><path d="M15 7h4v4"/></svg></div><div><h1>WhaleFollow</h1><div class="sub" id="range">Loading…</div></div></div>
+  <div class="ctl"><div class="live"><span class="pulse" id="pulse"></span><span id="upd">loading…</span></div></div></div>
+ <div class="kpis">
+  <div class="kpi hero"><div class="l">Net units</div><div class="v" id="k-net">–</div><div class="s" id="k-net-s"></div></div>
+  <div class="kpi"><div class="l">Record</div><div class="v" id="k-rec">–</div><div class="s" id="k-rec-s"></div></div>
+  <div class="kpi"><div class="l">ROI</div><div class="v" id="k-roi">–</div><div class="s">per unit risked</div></div>
+  <div class="kpi"><div class="l">Open bets</div><div class="v" id="k-open">–</div><div class="s" id="k-open-s"></div></div>
+  <div class="kpi"><div class="l">Skipped</div><div class="v" id="k-skip">–</div><div class="s" id="k-skip-s"></div></div>
+ </div>
+ <div class="grid2">
+  <div class="panel"><div class="ph"><h2>Bet feed</h2><div class="chips" id="fchips"></div><select id="fbet" aria-label="Bettor"><option value="">All bettors</option></select></div><div class="feed" id="feed"><div class="empty">Loading this week's bets…</div></div></div>
+  <div><div class="panel" style="margin-bottom:16px"><div class="ph"><h2>Units over time</h2><span class="mut" style="font-size:12px">settled bets</span></div><div id="chart"></div></div>
+   <div class="panel"><div class="ph"><h2>Bettors</h2><span class="mut" style="font-size:12px">sorted by units</span></div><div class="lb" id="lb"></div></div></div>
+ </div>
+ 
+ <div class="foot">Runs in the cloud every ~15 minutes, so it keeps going with your laptop closed. Pre-game bets only. A bet counts when Kalshi's price one minute after the bettor's buying was no more than 3¢ worse than his price, and it's graded on Kalshi after the taker fee. Cash-out on open bets is what Kalshi would pay right now (the bid). Units are his bet divided by his normal bet in that category, max 3u. Watch-only bettors are excluded from totals.</div>
+</div>
+<script>
+{
+const W = window;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const am = p => p == null ? '–' : p < 0.5 ? '+' + Math.round((1 - p) / p * 100) : '−' + Math.round(p / (1 - p) * 100);
+const sg = (x, d = 2) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(d);
+const cl = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
+
+let S = null, F = 'ALL';
+// ---------- rendering
+const SP = {NFL: 'NFL', CFB: 'NCAAF', NBA: 'NBA', SOCCER: 'SOCCER', ATP: 'TENNIS'};
+const kickTxt = b => { if (!b.kick) return new Date(b.date + 'T12:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}); const d = new Date(b.kick * 1000); return d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) + ', ' + d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); };
+function pick(b) {
+  const t = b.title || ''; let m = t.match(/^Spread:\s*(.+?)\s*\(-?([\d.]+)\)/);
+  if (m) { const fav = m[1], L = m[2]; return b.side === fav ? {p: `${fav} −${L}`, sub: 'Spread'} : {p: `${b.side} +${L}`, sub: `vs ${fav} · Spread`}; }
+  m = t.match(/^(.*?):\s*O\/U\s*([\d.]+)/); if (m) return {p: `${b.side} ${m[2]}`, sub: `${m[1]} · Total`};
+  m = t.match(/^Will (.+?) win on/); if (m) return {p: /^yes$/i.test(b.side) ? `${m[1]} to win` : `${m[1]} not to win`, sub: '3-way moneyline'};
+  m = t.match(/^Will (.+?) vs\.? (.+?) end in a draw/i); if (m) return {p: /^yes$/i.test(b.side) ? 'Draw' : 'No draw', sub: `${m[1]} vs ${m[2]}`};
+  return {p: `${b.side} ML`, sub: `${t} · Moneyline`};
+}
+const FILT = [['ALL', 'All'], ['OPEN', 'Open'], ['DONE', 'Settled'], ['SKIP', 'Skipped']];
+const match = (b, k) => k === 'ALL' || (k === 'OPEN' && b.status === 'OPEN') || (k === 'DONE' && (b.status === 'W' || b.status === 'L')) || (k === 'SKIP' && b.status.startsWith('SKIP'));
+const cnt = k => S.bets.filter(b => match(b, k) && (!$('#fbet').value || b.bettor === $('#fbet').value)).length;
+function chips() { $('#fchips').innerHTML = FILT.map(([k, l]) => `<button class="chipb ${F === k ? 'on' : ''}" data-k="${k}">${l} <span>${S ? cnt(k) : ''}</span></button>`).join(''); }
+function feed() {
+  const fb = $('#fbet').value, list = S.bets.filter(b => match(b, F) && (!fb || b.bettor === fb));
+  const hdr = `<div class="row hdr"><div>Game</div><div>Bet</div><div>Bettor</div><div class="r">His odds</div><div class="r">Kalshi odds</div><div class="r">Units</div><div class="r">Result</div></div>`;
+  if (!list.length) { $('#feed').innerHTML = hdr + `<div class="empty">${F === 'OPEN' ? 'No open bets right now.' : 'Nothing here yet. Bets show up as these bettors buy upcoming games.'}</div>`; return; }
+  $('#feed').innerHTML = hdr + list.map(b => {
+    const pk = pick(b), sk = b.status.startsWith('SKIP');
+    const dc = b.diff_c == null ? '' : `<span class="diff ${b.diff_c <= 0 ? 'g' : b.diff_c <= 3 ? 'y' : 'r'}">${b.diff_c > 0 ? '+' : ''}${b.diff_c}¢</span>`;
+    let res;
+    if (b.status === 'W' || b.status === 'L') res = `<span class="badge ${b.status}">${b.status === 'W' ? '✓ Won' : '✕ Lost'}</span><div class="rr ${cl(b.u_pnl)}">${sg(b.u_pnl)}u</div>`;
+    else if (b.status === 'OPEN') res = `<span class="badge OPEN">● Open</span><div class="rr ${cl(b.u_live || 0)}" title="What Kalshi would pay right now (the bid)">${b.u_live != null ? 'cash-out ' + sg(b.u_live) + 'u' : ''}</div>`;
+    else res = `<span class="badge SKIP">${esc(b.status.replace('SKIP ', '').replace('price moved', 'price moved >3¢'))}</span>`;
+    return `<div class="row ${sk ? 'skip' : ''} ${b.watch ? 'watch' : ''}">
+      <div class="when"><span class="sp">${esc(SP[b.kind.split(' ')[0]] || b.kind.split(' ')[0])}</span><div class="t">${esc(kickTxt(b))}</div></div>
+      <div class="pick"><b>${esc(pk.p)}</b><div class="m">${esc(pk.sub)}</div></div>
+      <div class="who"><b>${esc(b.bettor)}</b>${b.watch ? '<span class="tag">watch</span>' : ''}<div class="m">$${Math.round(b.cost).toLocaleString()} bet</div></div>
+      <div class="odds"><b>${am(b.his)}</b><div class="m">${(b.his * 100).toFixed(1)}¢</div></div>
+      <div class="odds"><b>${am(b.kalshi)}</b><div class="m">${b.kalshi != null ? (b.kalshi * 100).toFixed(0) + '¢' : 'n/a'}${dc}</div></div>
+      <div class="units">${b.units.toFixed(1)}u</div><div class="st">${res}</div></div>`;
+  }).join('');
+}
+function board() {
+  const rows = [...S.bettors].sort((a, b) => (a.watch - b.watch) || (b.pnl - a.pnl) || (b.open - a.open));
+  $('#lb').innerHTML = rows.map(b => `<div class="b ${b.watch ? 'watch' : ''}"><div><span class="n">${esc(b.bettor)}</span>${b.watch ? '<span class="tag">watch</span>' : ''}<div class="tr">${esc(b.tracks)}</div></div>
+    <div><div class="u ${cl(b.pnl)}">${sg(b.pnl)}u</div><div class="meta">${b.w}-${b.l}${b.roi != null ? ' · ' + sg(b.roi * 100, 0) + '%' : ''}${b.open ? ' · ' + b.open + ' open' : ''}</div></div></div>`).join('');
+}
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))); const f = x / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function chart() {
+  const el = $('#chart'), tl = S.timeline;
+  if (!tl.length) { el.innerHTML = '<div class="empty" style="padding:56px 0">Fills in as games settle</div>'; return; }
+  const Wd = Math.max(280, el.clientWidth - 24), H = 210, m = {l: 38, r: 10, t: 10, b: 22};
+  const pts = [{t: tl[0].t - 1800, cum: 0}, ...tl], t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  let lo = Math.min(0, ...pts.map(p => p.cum)), hi = Math.max(0, ...pts.map(p => p.cum)); if (hi - lo < 2) { hi += 1; lo -= 1; } const pad = (hi - lo) * .1; lo -= pad; hi += pad;
+  const X = t => m.l + (t - t0) / Math.max(1, t1 - t0) * (Wd - m.l - m.r), Y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  const step = niceStep((hi - lo) / 4), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  let d = `M${X(pts[0].t)},${Y(0)}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i].t)} V${Y(pts[i].cum)}`;
+  const col = pts[pts.length - 1].cum >= 0 ? 'var(--green)' : 'var(--red)';
+  el.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}" style="height:${H}px">${ticks.map(v => `<line x1="${m.l}" x2="${Wd - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a2335"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7589">${sg(v, step < 1 ? 1 : 0)}</text>`).join('')}
+    <line x1="${m.l}" x2="${Wd - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3a4560"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>
+    <circle id="hv" r="4" fill="${col}" stroke="#111827" stroke-width="2" style="display:none"/><rect id="hit" x="${m.l}" y="0" width="${Wd - m.l - m.r}" height="${H}" fill="transparent"/></svg><div class="tip" id="tip"></div>`;
+  const hit = el.querySelector('#hit'), tip = el.querySelector('#tip'), hv = el.querySelector('#hv');
+  hit.onmousemove = e => { const r = el.querySelector('svg').getBoundingClientRect(), x = (e.clientX - r.left) * (Wd / r.width);
+    let bp = tl[0], bd = 1e18; for (const p of tl) { const dd = Math.abs(X(p.t) - x); if (dd < bd) { bd = dd; bp = p; } }
+    hv.setAttribute('cx', X(bp.t)); hv.setAttribute('cy', Y(bp.cum)); hv.style.display = ''; tip.style.display = 'block';
+    tip.innerHTML = `<b class="${cl(bp.cum)}">${sg(bp.cum)}u total</b><br>${esc(bp.bettor)} <span class="${cl(bp.u)}">${sg(bp.u)}u</span><br><span class="mut">${esc(bp.bet)}</span>`;
+    tip.style.left = Math.min(X(bp.t) / Wd * r.width + 18, r.width - 250) + 'px'; tip.style.top = '8px'; };
+  hit.onmouseleave = () => { tip.style.display = 'none'; hv.style.display = 'none'; };
+}
+function render() {
+  if (!S) return;
+  const fmt = d => new Date(d + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  $('#range').textContent = `Following 8 bettors · games ${fmt(S.from)} to ${fmt(S.to)} · priced on Kalshi`;
+  const age = Math.round((Date.now() / 1000 - S.updated) / 60); $('#pulse').classList.toggle('stale', age > 6);
+  $('#upd').innerHTML = `Live · updated ${new Date(S.updated * 1000).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}${S.errors?.length ? ' · <span class="neg">' + esc(S.errors[0]).slice(0, 80) + '</span>' : ''}`;
+  const mn = S.bettors.filter(b => !b.watch), sum = k => mn.reduce((a, b) => a + b[k], 0);
+  const net = sum('pnl'), risk = sum('risked'), w = sum('w'), l = sum('l'), open = sum('open'), ou = sum('open_units'), live = sum('live');
+  $('#k-net').innerHTML = `<span class="${cl(net)}">${sg(net)}u</span>`; $('#k-net-s').textContent = risk ? `${risk.toFixed(1)}u risked on settled bets` : 'No settled bets yet';
+  $('#k-rec').textContent = `${w}-${l}`; $('#k-rec-s').textContent = w + l ? `${Math.round(w / (w + l) * 100)}% hit rate` : '–';
+  $('#k-roi').innerHTML = risk ? `<span class="${cl(net)}">${sg(net / risk * 100, 1)}%</span>` : '–';
+  $('#k-open').textContent = open; $('#k-open-s').innerHTML = open ? `${ou.toFixed(1)}u at risk · cash-out <span class="${cl(live)}">${sg(live)}u</span>` : 'none right now';
+  const sm = sum('skip_moved'), sk = sum('skip_market'), s2 = sum('skip_two'); $('#k-skip').textContent = sm + sk + s2; $('#k-skip-s').textContent = `${sm} price moved · ${sk} not on Kalshi · ${s2} two-sided`;
+  const sel = $('#fbet'); if (sel.options.length === 1) S.bettors.forEach(b => sel.add(new Option(b.bettor, b.bettor)));
+  chips(); feed(); board(); chart();
+  
+}
+setInterval(() => S && render(), 30000);
+new ResizeObserver(() => S && chart()).observe($('#chart'));
+$('#fchips').onclick = e => { const b = e.target.closest('.chipb'); if (b) { F = b.dataset.k; chips(); feed(); } };
+$('#fbet').onchange = () => { chips(); feed(); };
+
+
+$('#fchips').onclick = e => { const b = e.target.closest('.chipb'); if (b) { F = b.dataset.k; chips(); feed(); } };
+$('#fbet').onchange = () => { chips(); feed(); };
+new ResizeObserver(() => S && chart()).observe($('#chart'));
+async function load() {
+  try {
+    const r = await fetch('state.json?t=' + Date.now(), {cache: 'no-store'});
+    const st = await r.json(); for (const b of st.bets) if (b.u_pnl == null && b.status === 'W') b.u_pnl = 0;
+    S = st; render();
+    const age = Math.round((Date.now() / 1000 - S.updated) / 60);
+    $('#upd').innerHTML = `Cloud · updated ${new Date(S.updated * 1000).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'})}${age > 1 ? ` (${age} min ago)` : ''}`;
+    $('#pulse').classList.toggle('stale', age > 45);
+  } catch (e) { $('#upd').textContent = 'No results yet: the first cloud run takes a couple of minutes.'; }
+}
+load(); setInterval(load, 60000);
+}
+</script></body></html>
