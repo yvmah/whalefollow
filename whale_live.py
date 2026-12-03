@@ -29,8 +29,8 @@ BETTORS = {
     "lightotunnel35":     {"u": "0xeecca68c6ba447d104fe8945aa143344dd858392", "rules": [("cfb", "SPREAD", 0, 4907.25)]},
     "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 5397.40)]},
     "beautifulobsession": {"u": "0x0b0e1eb890038cc0f98d26d34842bbe4d1434826", "rules": [("soccer", "ML", 0, 9939.99)]},
-    # added Dec 2: NBA spreads, pre-game 60 games 68% this season, no history before it -> half size until proven
-    "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)], "scale": 0.5},
+    # added Dec 2: NBA spreads, pre-game 60 games 68% this season (no history before it), full size per Yash
+    "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)]},
     "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
     "ch27er":             {"u": "0x61a3f1ef9c9618f532eb49f0cb260486c168e508", "rules": [("nba", "SPREAD", 0, 12813.45)], "watch": True},
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
