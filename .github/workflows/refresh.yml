@@ -1,9 +1,12 @@
 name: refresh
 
+# GitHub only fires scheduled jobs every hour or two on small repos, so each run stays up for ~5h40m and
+# checks every 3 minutes. Phone alerts go out right away; results are published whenever a bet appears or
+# changes, and at least every 20 minutes. The schedule just makes sure a new run is queued when one ends.
 on:
   schedule:
-    - cron: "*/15 * * * *"     # every 15 min (GitHub often runs scheduled jobs a few minutes late)
-  workflow_dispatch:             # "Run workflow" button for an immediate refresh
+    - cron: "*/30 * * * *"
+  workflow_dispatch:             # "Run workflow" button: starts one right away (or queues behind the running one)
 
 permissions:
   contents: write
@@ -15,21 +18,31 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Pull bets, price and grade on Kalshi
+      - name: Watch bettors every 3 minutes
         env:
           WF_FROM: ${{ vars.WF_FROM }}
           WF_TO: ${{ vars.WF_TO }}
-        run: python run_once.py
-      - name: Save results
         run: |
           git config user.name "whalefollow-bot"
           git config user.email "whalefollow-bot@users.noreply.github.com"
-          git add docs/state.json state/cache.json
-          git diff --cached --quiet || git commit -m "refresh $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push
+          end=$((SECONDS + 20400))          # 5h40m
+          last=-99999
+          while [ $SECONDS -lt $end ]; do
+            rm -f state/changed
+            python run_once.py || echo "refresh failed, will retry"
+            if [ -f state/changed ] || [ $((SECONDS - last)) -ge 1200 ]; then
+              git add docs/state.json state/cache.json
+              if ! git diff --cached --quiet; then
+                git commit -q -m "refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+                git pull -q --rebase -X ours origin main || true
+                git push -q && last=$SECONDS || echo "push failed, will retry"
+              fi
+            fi
+            sleep 180
+          done
