@@ -109,6 +109,9 @@ def main():
     json.dump({"starts": eng.starts, "prices": {"|".join(map(str, k)): v for k, v in eng.price_cache.items()}},
               open(CACHE, "w"), separators=(",", ":"))
     print("alerts sent:", notify(prev, state))
+    sig = lambda s: sorted((bet_key(b), b["status"], b.get("units")) for b in (s or {}).get("bets", []))
+    if not prev or sig(prev) != sig(state) or (prev.get("from"), prev.get("to")) != (state["from"], state["to"]):
+        open(os.path.join(ROOT, "state", "changed"), "w").write("1")   # tells the workflow to publish now
     n = {s: sum(b["status"].startswith(s) for b in state["bets"]) for s in ("OPEN", "W", "L", "SKIP")}
     print(f"{frm} to {to}: {len(state['bets'])} bets {n}, errors {state['errors']}, {state['took_s']}s")
     if state["status"] != "ok" and not state["bets"]:
