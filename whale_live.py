@@ -29,6 +29,9 @@ BETTORS = {
     "lightotunnel35":     {"u": "0xeecca68c6ba447d104fe8945aa143344dd858392", "rules": [("cfb", "SPREAD", 0, 4907.25)]},
     "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 5397.40)]},
     "beautifulobsession": {"u": "0x0b0e1eb890038cc0f98d26d34842bbe4d1434826", "rules": [("soccer", "ML", 0, 9939.99)]},
+    # added Dec 2: NBA spreads, pre-game 60 games 68% this season, no history before it -> half size until proven
+    "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)], "scale": 0.5},
+    "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
     "ch27er":             {"u": "0x61a3f1ef9c9618f532eb49f0cb260486c168e508", "rules": [("nba", "SPREAD", 0, 12813.45)], "watch": True},
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
@@ -306,8 +309,9 @@ class Engine:
                 rows = self.drop_live(list(self.rows[name].values()))
                 rules = cfg["rules"]
                 for p in positions(rows, rules, self.frm, self.to):
-                    units = min(MAX_UNITS, round(p["cost"] / p["median"] * 10) / 10)
-                    if units < MIN_UNITS: continue
+                    raw = p["cost"] / p["median"]
+                    if raw < MIN_UNITS: continue
+                    units = round(min(MAX_UNITS, round(raw * 10) / 10) * cfg.get("scale", 1), 2)
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
@@ -353,7 +357,8 @@ class Engine:
             op = [b for b in mine if b["status"] == "OPEN"]
             risked = sum(b["units"] for b in g); pnl = sum(b["u_pnl"] for b in g)
             summ.append({"bettor": name, "watch": bool(cfg.get("watch")),
-                         "tracks": ", ".join(f"{r[0].upper()} {r[1]}" + (f" {int(r[2]*100)}c+" if r[2] else "") for r in cfg["rules"]),
+                         "tracks": ", ".join(f"{r[0].upper()} {r[1]}" + (f" {int(r[2]*100)}c+" if r[2] else "") for r in cfg["rules"])
+                                   + (" · half size" if cfg.get("scale", 1) == 0.5 else (f" · {cfg['scale']}x size" if cfg.get("scale", 1) != 1 else "")),
                          "w": sum(b["status"] == "W" for b in g), "l": sum(b["status"] == "L" for b in g),
                          "risked": round(risked, 1), "pnl": round(pnl, 2), "roi": round(pnl / risked, 4) if risked else None,
                          "open": len(op), "open_units": round(sum(b["units"] for b in op), 1),
