@@ -19,7 +19,10 @@ NTFY = os.environ.get("NTFY_TOPIC") or "whalefollow-f318bacaefd8"   # phone aler
 SITE = "https://yvmah.github.io/whalefollow/"
 
 def bet_key(b):
-    return "|".join(str(b.get(k)) for k in ("bettor", "title", "side", "date"))
+    """One bet per bettor, game and bet type, so a whale adding at a new line (Texas +9.5, then +10.5) is one bet."""
+    t = b.get("ticker") or ""
+    game = t.split("-")[1] if t.count("-") >= 2 else b.get("title")
+    return "|".join(str(x) for x in (b.get("bettor"), b.get("kind"), game, b.get("date")))
 
 def pick(b):
     t, side = b.get("title") or "", b.get("side") or ""
@@ -54,6 +57,7 @@ def notify(prev, state):
     if not NTFY or not prev or (prev.get("from"), prev.get("to")) != (state.get("from"), state.get("to")):
         return 0
     old = {bet_key(b): b["status"] for b in prev.get("bets", [])}
+    old_bet = {bet_key(b): b for b in prev.get("bets", [])}
     week = sum(b.get("u_pnl") or 0 for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
     sent = 0
     for b in state["bets"]:
@@ -65,6 +69,12 @@ def notify(prev, state):
             push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
+            sent += 1
+        elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
+            mx = max_price(b)
+            push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {b['units']:.1f}u total.\n"
+                 f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
+                 f"Was: {pick(old_bet[k])}. If you already bet that, you don't need both.", "arrows_counterclockwise")
             sent += 1
         elif b["status"] in ("W", "L") and was not in ("W", "L"):
             u = b.get("u_pnl") or 0
