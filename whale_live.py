@@ -27,7 +27,7 @@ BETTORS = {
     "primm":              {"u": "0xd38b71f3e8ed1af71983e5c309eac3dfa9b35029", "rules": [("cfb", "ML", 0, 3976.74)]},
     "Kch-Temp":           {"u": "0x924379a79c64b77ad5816ad362122a5f6228658e", "rules": [("cfb", "ML", 0, 35920.45)]},
     "lightotunnel35":     {"u": "0xeecca68c6ba447d104fe8945aa143344dd858392", "rules": [("cfb", "SPREAD", 0, 4907.25)]},
-    "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 5397.40)]},
+    "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 5397.40)], "watch": True},
     "beautifulobsession": {"u": "0x0b0e1eb890038cc0f98d26d34842bbe4d1434826", "rules": [("soccer", "ML", 0, 9939.99)]},
     # added Dec 2: NBA spreads, pre-game 60 games 68% this season (no history before it), full size per Yash
     "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)]},
