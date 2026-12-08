@@ -34,7 +34,8 @@ BETTORS = {
     "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
     # added Dec 7: NBA spreads 60-45 (+23%) pregame over 5 wks, but sprays 18 niches; high volume so watch to confirm
     # added Dec 7 at full size per Yash: #9 monthly sports PnL, pregame, NHL ML 20-7 and NBA spread 14-9 over ~5 wks
-    "0x4924":             {"u": "0x492442eab586f242b53bda933fd5de859c8a3782", "rules": [("nba", "SPREAD", 0, 79924.0), ("nhl", "ML", 0, 94330.0)]},
+    "0x4924":             {"u": "0x492442eab586f242b53bda933fd5de859c8a3782", "rules": [("nba", "SPREAD", 0, 79924.0), ("nhl", "ML", 0, 94330.0)],
+                           "since": 1796690700},   # followed from Dec 7, 7:45 PM ET
     "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "watch": True},
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
     "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 3045.0)], "watch": True},
@@ -358,6 +359,8 @@ class Engine:
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
+                    if p["t_mid"] < cfg.get("since", 0):   # placed before we started following him: shown, never counted
+                        b.update(watch=True, pre=True)
                     if p["hedged"]:
                         b["status"] = "SKIP two-sided"; bets.append(b); continue
                     mk = self.match(p)
@@ -398,8 +401,8 @@ class Engine:
         summ = []
         for name, cfg in BETTORS.items():
             mine = [b for b in bets if b["bettor"] == name]
-            g = [b for b in mine if b["status"] in ("W", "L")]
-            op = [b for b in mine if b["status"] == "OPEN"]
+            g = [b for b in mine if b["status"] in ("W", "L") and not b.get("pre")]
+            op = [b for b in mine if b["status"] == "OPEN" and not b.get("pre")]
             risked = sum(b["units"] for b in g); pnl = sum(b["u_pnl"] for b in g)
             summ.append({"bettor": name, "watch": bool(cfg.get("watch")),
                          "tracks": ", ".join(f"{r[0].upper()} {r[1]}" + (f" {int(r[2]*100)}c+" if r[2] else "") for r in cfg["rules"])
