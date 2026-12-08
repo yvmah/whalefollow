@@ -24,7 +24,7 @@ def bet_key(b):
     game = t.split("-")[1] if t.count("-") >= 2 else b.get("title")
     return "|".join(str(x) for x in (b.get("bettor"), b.get("kind"), game, b.get("date")))
 
-UNIT_USD = 10   # 1u = $10 (Dec 7, per Yash)
+UNIT_USD = 5   # 1u = $5 on a $100 bankroll (Dec 8, per Yash)
 
 def usd(u):
     return f"${u * UNIT_USD:,.0f}"
