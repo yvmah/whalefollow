@@ -113,7 +113,7 @@ function rowHtml(b) {
     return `<div class="row ${sk ? 'skip' : ''} ${b.watch ? 'watch' : ''}">
       <div class="when"><span class="sp">${esc(SP[b.kind.split(' ')[0]] || b.kind.split(' ')[0])}</span><div class="t">${esc(kickTxt(b))}</div></div>
       <div class="pick"><b>${esc(pk.p)}</b><div class="m">${esc(pk.sub)}</div></div>
-      <div class="who"><b>${esc(b.bettor)}</b>${b.watch ? '<span class="tag">watch</span>' : ''}<div class="m">$${Math.round(b.cost).toLocaleString()} bet</div></div>
+      <div class="who"><b>${esc(b.bettor)}</b>${b.watch ? `<span class="tag">${b.pre ? 'before we followed' : 'watch'}</span>` : ''}<div class="m">$${Math.round(b.cost).toLocaleString()} bet</div></div>
       <div class="odds"><b>${am(b.his)}</b><div class="m">${(b.his * 100).toFixed(1)}¢</div></div>
       <div class="odds"><b>${am(b.kalshi)}</b><div class="m">${b.kalshi != null ? (b.kalshi * 100).toFixed(0) + '¢' : 'n/a'}${dc}</div>${b.status === 'OPEN' && !isLive(b) ? `<div class="mx" title="Most you can pay on Kalshi and still follow (his price + 3¢). Skip above this.">max ${Math.floor(b.his * 100 + 3 + 1e-6)}¢ · ${am(Math.floor(b.his * 100 + 3 + 1e-6) / 100)}</div>` : ''}</div>
       <div class="units">${b.units.toFixed(1)}u<div class="m" style="font-weight:400;color:var(--muted);font-size:11.5px">$${(b.units * 10).toFixed(0)}</div></div><div class="st">${res}</div></div>`;
