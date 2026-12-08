@@ -32,7 +32,8 @@ BETTORS = {
     # added Dec 2: NBA spreads, pre-game 60 games 68% this season (no history before it), full size per Yash
     "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)]},
     "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
-    "ch27er":             {"u": "0x61a3f1ef9c9618f532eb49f0cb260486c168e508", "rules": [("nba", "SPREAD", 0, 12813.45)], "watch": True},
+    # added Dec 7: NBA spreads 60-45 (+23%) pregame over 5 wks, but sprays 18 niches; high volume so watch to confirm
+    "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "watch": True},
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
