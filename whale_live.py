@@ -33,6 +33,8 @@ BETTORS = {
     "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)]},
     "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
     # added Dec 7: NBA spreads 60-45 (+23%) pregame over 5 wks, but sprays 18 niches; high volume so watch to confirm
+    # added Dec 7 at full size per Yash: #9 monthly sports PnL, pregame, NHL ML 20-7 and NBA spread 14-9 over ~5 wks
+    "0x4924":             {"u": "0x492442eab586f242b53bda933fd5de859c8a3782", "rules": [("nba", "SPREAD", 0, 79924.0), ("nhl", "ML", 0, 94330.0)]},
     "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "watch": True},
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
@@ -44,7 +46,7 @@ SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "K
 SOC_PREFIX = set(SOCCER) | {"fifwc", "ecs", "unl", "fifa", "wcq", "lib", "sud"}
 SER = {"nfl": {"ML": "KXNFLGAME", "SPREAD": "KXNFLSPREAD", "TOTAL": "KXNFLTOTAL"},
        "nba": {"ML": "KXNBAGAME", "SPREAD": "KXNBASPREAD"},
-       "cfb": {"ML": "KXNCAAFGAME", "SPREAD": "KXNCAAFSPREAD"}, "atp": {"ML": "KXATPMATCH"}}
+       "cfb": {"ML": "KXNCAAFGAME", "SPREAD": "KXNCAAFSPREAD"}, "nhl": {"ML": "KXNHLGAME"}, "atp": {"ML": "KXATPMATCH"}}
 NFL = {"Cardinals":"ARI","Falcons":"ATL","Ravens":"BAL","Bills":"BUF","Panthers":"CAR","Bears":"CHI","Bengals":"CIN",
        "Browns":"CLE","Cowboys":"DAL","Broncos":"DEN","Lions":"DET","Packers":"GB","Texans":"HOU","Colts":"IND",
        "Jaguars":"JAC","Chiefs":"KC","Chargers":"LAC","Rams":"LAR","Raiders":"LV","Dolphins":"MIA","Vikings":"MIN",
@@ -55,7 +57,12 @@ NBA = {"Hawks":"ATL","Nets":"BKN","Celtics":"BOS","Hornets":"CHA","Bulls":"CHI",
        "Grizzlies":"MEM","Heat":"MIA","Bucks":"MIL","Timberwolves":"MIN","Pelicans":"NOP","Knicks":"NYK","Thunder":"OKC",
        "Magic":"ORL","76ers":"PHI","Suns":"PHX","Trail Blazers":"POR","Kings":"SAC","Spurs":"SAS","Raptors":"TOR",
        "Jazz":"UTA","Wizards":"WAS"}
-ABBR = {"nfl": NFL, "nba": NBA}
+NHL = {"Ducks":"ANA","Bruins":"BOS","Sabres":"BUF","Flames":"CGY","Hurricanes":"CAR","Blackhawks":"CHI","Avalanche":"COL",
+       "Blue Jackets":"CBJ","Stars":"DAL","Red Wings":"DET","Oilers":"EDM","Panthers":"FLA","Kings":"LA","Wild":"MIN",
+       "Canadiens":"MTL","Predators":"NSH","Devils":"NJ","Islanders":"NYI","Rangers":"NYR","Senators":"OTT","Flyers":"PHI",
+       "Penguins":"PIT","Sharks":"SJ","Kraken":"SEA","Blues":"STL","Lightning":"TB","Maple Leafs":"TOR","Mammoth":"UTA",
+       "Utah Hockey Club":"UTA","Canucks":"VAN","Golden Knights":"VGK","Capitals":"WSH","Jets":"WPG"}
+ABBR = {"nfl": NFL, "nba": NBA, "nhl": NHL}
 MONTHS = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
 
 # ---------------------------------------------------------------- http
