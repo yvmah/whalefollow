@@ -68,6 +68,13 @@ NHL = {"Ducks":"ANA","Bruins":"BOS","Sabres":"BUF","Flames":"CGY","Hurricanes":"
        "Penguins":"PIT","Sharks":"SJ","Kraken":"SEA","Blues":"STL","Lightning":"TB","Maple Leafs":"TOR","Mammoth":"UTA",
        "Utah Hockey Club":"UTA","Canucks":"VAN","Golden Knights":"VGK","Capitals":"WSH","Jets":"WPG"}
 ABBR = {"nfl": NFL, "nba": NBA, "nhl": NHL}
+# CFB postseason (Dec 7, per Yash): bowl games at half size, College Football Playoff games at full size.
+# 2026-27 CFP field (Selection Day Dec 6); a CFP team only plays CFP games from here on.
+BOWL_FROM = "2026-12-13"
+CFP_TEAMS = {"georgia", "utah", "notre dame", "wake forest", "texas", "tennessee", "miami", "miami fl", "byu",
+             "brigham young", "indiana", "texas tech", "iowa", "boise st"}
+ALT_FROM_TS = 1796691600   # rule applies to bets placed after Dec 7 8 PM ET, so past skips stay skips
+ALT_LINE_MAX = 1.5   # off-line rule (Dec 7, per Yash): if Kalshi lacks his line, take the nearest line within 1.5 pts that is same-or-better for us
 MONTHS = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
 
 # ---------------------------------------------------------------- http
@@ -128,6 +135,11 @@ def classify(slug, ev):
 def vs(title):
     parts = re.split(r" vs\.? ", re.sub(r":.*$", "", title))
     return [p.strip() for p in parts] if len(parts) == 2 else []
+
+def cfp_game(title):
+    m = re.match(r"^Spread:\s*(.+?)\s*\(", title)
+    teams = [m.group(1)] if m else vs(title)
+    return any(norm(t) in CFP_TEAMS for t in teams)
 
 # ---------------------------------------------------------------- positions
 def positions(rows, rules, frm, to):
@@ -260,6 +272,15 @@ class Engine:
                     s = name_score(fav, re.sub(r" wins by.*$", "", x.get("yes_sub_title") or ""))
                     if s > bs: bs, m = s, x
                 if bs < 0.6: m = None
+            if not m and p.get("t_mid", 0) >= ALT_FROM_TS:   # off-line: nearest same-or-better line for our side
+                def is_fav(x):
+                    if ab: return re.sub(r"\d+$", "", x["ticker"].split("-")[-1]) == ab.get(fav)
+                    return name_score(fav, re.sub(r" wins by.*$", "", x.get("yes_sub_title") or "")) >= 0.6
+                alts = [x for x in ms if x.get("floor_strike") is not None and is_fav(x)
+                        and 0 < abs(float(x["floor_strike"]) - line) <= ALT_LINE_MAX + 1e-9
+                        and (float(x["floor_strike"]) < line if side == fav else float(x["floor_strike"]) > line)]
+                if alts:
+                    m = min(alts, key=lambda x: abs(float(x["floor_strike"]) - line)); p["kline"] = float(m["floor_strike"])
             return m and (m, "YES" if side == fav else "NO", series)
         if p["k"] == "TOTAL":
             lm = re.search(r"O/U\s*([\d.]+)", title)
@@ -267,7 +288,14 @@ class Engine:
             line = float(lm.group(1)); codes = [ab[t] for t in vs(title) if ab and t in ab]
             m = next((x for x in ms if x.get("floor_strike") is not None and abs(float(x["floor_strike"]) - line) < 1e-9
                       and all(c in x["event_ticker"] for c in codes)), None)
-            return m and (m, "YES" if side.lower() == "over" else "NO", series)
+            over = side.lower() == "over"
+            if not m and p.get("t_mid", 0) >= ALT_FROM_TS and len(codes) == 2:   # off-line: lower total for an Over, higher for an Under
+                alts = [x for x in ms if x.get("floor_strike") is not None and all(c in x["event_ticker"] for c in codes)
+                        and 0 < abs(float(x["floor_strike"]) - line) <= ALT_LINE_MAX + 1e-9
+                        and (float(x["floor_strike"]) < line if over else float(x["floor_strike"]) > line)]
+                if alts:
+                    m = min(alts, key=lambda x: abs(float(x["floor_strike"]) - line)); p["kline"] = float(m["floor_strike"])
+            return m and (m, "YES" if over else "NO", series)
         if p["sp"] == "soccer":
             yes = "YES" if side.lower() == "yes" else "NO"
             dm = re.match(r"^Will (.+?) vs\.? (.+?) end in a draw", title, re.I)
@@ -325,6 +353,8 @@ class Engine:
                     raw = p["cost"] / p["median"]
                     if raw < MIN_UNITS: continue
                     units = round(min(MAX_UNITS, round(raw * 10) / 10) * cfg.get("scale", 1), 2)
+                    bowl = p["sp"] == "cfb" and p["d"] >= BOWL_FROM and not cfp_game(p["title"])
+                    if bowl: units = round(units / 2, 2)
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
@@ -335,6 +365,8 @@ class Engine:
                         b["status"] = "SKIP no Kalshi market"; bets.append(b); continue
                     m, kside, series = mk
                     b["ticker"], b["kside"] = m["ticker"], kside
+                    if bowl: b["note"] = "bowl game: half size"
+                    if p.get("kline") is not None: b["kline"] = p["kline"]
                     kp = self.kalshi_price(series, m["ticker"], kside, p["t_mid"])
                     if kp is None:
                         b["status"] = "SKIP no Kalshi quote"; bets.append(b); continue
