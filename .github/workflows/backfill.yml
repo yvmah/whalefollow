@@ -1,0 +1,31 @@
+name: backfill
+
+# Manual only: rebuild a past week with the lineup followed that week (see backfill.py).
+on:
+  workflow_dispatch:
+    inputs:
+      from: {description: "Week start (Wednesday)", default: "2026-11-25"}
+      to: {description: "Week end (Tuesday)", default: "2026-12-01"}
+      active: {description: "Bettors counted that week", default: "justwins,BreakTheBank,Mikal25,primm,Kch-Temp,lightotunnel35,gmpm2,beautifulobsession"}
+      watch: {description: "Watch-only that week", default: "tenniz"}
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild the week
+        run: |
+          python backfill.py "${{ inputs.from }}" "${{ inputs.to }}" "${{ inputs.active }}" "${{ inputs.watch }}"
+          git config user.name "whalefollow-bot"
+          git config user.email "whalefollow-bot@users.noreply.github.com"
+          git add docs/history
+          git commit -q -m "backfill ${{ inputs.from }}" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && break; sleep 5; done
