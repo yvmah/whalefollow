@@ -24,13 +24,28 @@ def bet_key(b):
     game = t.split("-")[1] if t.count("-") >= 2 else b.get("title")
     return "|".join(str(x) for x in (b.get("bettor"), b.get("kind"), game, b.get("date")))
 
+UNIT_USD = 10   # 1u = $10 (Dec 7, per Yash)
+
+def usd(u):
+    return f"${u * UNIT_USD:,.0f}"
+
+def fmt_line(x):
+    return f"{x:g}"
+
 def pick(b):
+    """The bet as placed on Kalshi. If Kalshi lacked his line, show the Kalshi line and his in brackets."""
     t, side = b.get("title") or "", b.get("side") or ""
+    kl = b.get("kline")
     if t.startswith("Spread:"):
         fav, line = t[7:].split("(")[0].strip(), t.split("(")[-1].rstrip(")").lstrip("-")
-        return f"{fav} -{line}" if side == fav else f"{side} +{line} vs {fav}"
+        his = f" (his {line})" if kl is not None else ""
+        line = fmt_line(kl) if kl is not None else line
+        return f"{fav} -{line}{his}" if side == fav else f"{side} +{line} vs {fav}{his}"
     if "O/U" in t:
-        return f"{side} {t.split('O/U')[-1].strip()} ({t.split(':')[0]})"
+        line = t.split('O/U')[-1].strip()
+        his = f", his {line}" if kl is not None else ""
+        line = fmt_line(kl) if kl is not None else line
+        return f"{side} {line} ({t.split(':')[0]}{his})"
     if t.startswith("Will "):
         team = t[5:].split(" win on")[0].split(" vs")[0]
         return f"{team} to win" if side.lower() == "yes" else f"{team} not to win"
@@ -66,20 +81,22 @@ def notify(prev, state):
         k, was = bet_key(b), old.get(bet_key(b))
         if b["status"] == "OPEN" and was is None:
             mx = max_price(b)
-            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u\n"
+            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u = {usd(b['units'])}"
+                 f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
             mx = max_price(b)
-            push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {b['units']:.1f}u total.\n"
+            push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {b['units']:.1f}u = {usd(b['units'])} total.\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
                  f"Was: {pick(old_bet[k])}. If you already bet that, you don't need both.", "arrows_counterclockwise")
             sent += 1
         elif b["status"] in ("W", "L") and was not in ("W", "L"):
             u = b.get("u_pnl") or 0
             push(f"{'Won' if b['status'] == 'W' else 'Lost'} {u:+.2f}u: {pick(b)}",
-                 f"{b['bettor']} · {b['units']:.1f}u at Kalshi {american(b.get('kalshi'))}\nWeek so far: {week:+.2f}u",
+                 f"{b['bettor']} · {b['units']:.1f}u ({usd(b['units'])}) at Kalshi {american(b.get('kalshi'))}\n"
+                 f"{'+' if u >= 0 else '-'}{usd(abs(u))} · Week so far: {week:+.2f}u ({'+' if week >= 0 else '-'}{usd(abs(week))})",
                  "white_check_mark" if b["status"] == "W" else "x")
             sent += 1
     return sent
