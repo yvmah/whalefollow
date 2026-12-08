@@ -84,12 +84,13 @@ const cl = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 
 let S = null, F = 'ALL';
 // ---------- rendering
-const SP = {NFL: 'NFL', CFB: 'NCAAF', NBA: 'NBA', SOCCER: 'SOCCER', ATP: 'TENNIS'};
+const SP = {NFL: 'NFL', CFB: 'NCAAF', NBA: 'NBA', NHL: 'NHL', SOCCER: 'SOCCER', ATP: 'TENNIS'};
 const kickTxt = b => { if (!b.kick) return new Date(b.date + 'T12:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}); const d = new Date(b.kick * 1000); return d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) + ', ' + d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); };
 function pick(b) {
-  const t = b.title || ''; let m = t.match(/^Spread:\s*(.+?)\s*\(-?([\d.]+)\)/);
-  if (m) { const fav = m[1], L = m[2]; return b.side === fav ? {p: `${fav} −${L}`, sub: 'Spread'} : {p: `${b.side} +${L}`, sub: `vs ${fav} · Spread`}; }
-  m = t.match(/^(.*?):\s*O\/U\s*([\d.]+)/); if (m) return {p: `${b.side} ${m[2]}`, sub: `${m[1]} · Total`};
+  const t = b.title || ''; let m = t.match(/^Spread:\s*(.+?)\s*\(-?([\d.]+)\)/); const kl = b.kline != null ? String(b.kline) : null;
+  const nt = (h) => (kl ? ` · Kalshi line, his ${h}` : '') + (b.note ? ` · ${b.note}` : '');
+  if (m) { const fav = m[1], L = kl || m[2]; return b.side === fav ? {p: `${fav} −${L}`, sub: 'Spread' + nt(m[2])} : {p: `${b.side} +${L}`, sub: `vs ${fav} · Spread` + nt(m[2])}; }
+  m = t.match(/^(.*?):\s*O\/U\s*([\d.]+)/); if (m) return {p: `${b.side} ${kl || m[2]}`, sub: `${m[1]} · Total` + nt(m[2])};
   m = t.match(/^Will (.+?) win on/); if (m) return {p: /^yes$/i.test(b.side) ? `${m[1]} to win` : `${m[1]} not to win`, sub: '3-way moneyline'};
   m = t.match(/^Will (.+?) vs\.? (.+?) end in a draw/i); if (m) return {p: /^yes$/i.test(b.side) ? 'Draw' : 'No draw', sub: `${m[1]} vs ${m[2]}`};
   return {p: `${b.side} ML`, sub: `${t} · Moneyline`};
@@ -115,7 +116,7 @@ function rowHtml(b) {
       <div class="who"><b>${esc(b.bettor)}</b>${b.watch ? '<span class="tag">watch</span>' : ''}<div class="m">$${Math.round(b.cost).toLocaleString()} bet</div></div>
       <div class="odds"><b>${am(b.his)}</b><div class="m">${(b.his * 100).toFixed(1)}¢</div></div>
       <div class="odds"><b>${am(b.kalshi)}</b><div class="m">${b.kalshi != null ? (b.kalshi * 100).toFixed(0) + '¢' : 'n/a'}${dc}</div>${b.status === 'OPEN' && !isLive(b) ? `<div class="mx" title="Most you can pay on Kalshi and still follow (his price + 3¢). Skip above this.">max ${Math.floor(b.his * 100 + 3 + 1e-6)}¢ · ${am(Math.floor(b.his * 100 + 3 + 1e-6) / 100)}</div>` : ''}</div>
-      <div class="units">${b.units.toFixed(1)}u</div><div class="st">${res}</div></div>`;
+      <div class="units">${b.units.toFixed(1)}u<div class="m" style="font-weight:400;color:var(--muted);font-size:11.5px">$${(b.units * 10).toFixed(0)}</div></div><div class="st">${res}</div></div>`;
 }
 function feed() {
   const fb = $('#fbet').value, mine = S.bets.filter(b => !fb || b.bettor === fb);
