@@ -140,6 +140,19 @@ def finish_last_week(frm, starts, prices):
     sig = lambda x: sorted((bet_key(b), b["status"]) for b in (x or {}).get("bets", []))
     return old is None or sig(old) != sig(st)                # publish right away only when a result changed
 
+def last_week(frm):
+    pf = (datetime.fromisoformat(frm) - timedelta(days=7)).date().isoformat()
+    path = os.path.join(HIST, f"{pf}.json")
+    if datetime.now(timezone.utc).date() > (datetime.fromisoformat(frm) + timedelta(days=3)).date() or not os.path.exists(path):
+        return None
+    try:
+        h = json.load(open(path))
+    except Exception:
+        return None
+    if h.get("source") == "backfill":
+        return None
+    return {"from": h.get("from"), "to": h.get("to"), "bets": h.get("bets", [])}
+
 def main():
     frm, to = os.environ.get("WF_FROM") or None, os.environ.get("WF_TO") or None
     if not (frm and to):
@@ -166,6 +179,9 @@ def main():
     eng.refresh()
     state = json.loads(eng.snapshot())
     state["source"] = "github-actions"
+    lw = last_week(frm)
+    if lw:
+        state["last_week"] = lw          # last week's final results ride along for 3 days (Fairline settles from it)
     state["took_s"] = round(time.time() - t0)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(state, open(OUT, "w"), separators=(",", ":"))
