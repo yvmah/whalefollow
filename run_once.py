@@ -108,6 +108,38 @@ def week_range(now=None):
     start = et.date() - timedelta(days=(et.weekday() - 2) % 7)             # back to Wednesday
     return start.isoformat(), (start + timedelta(days=6)).isoformat()
 
+HIST = os.path.join(ROOT, "docs", "history")
+
+def finish_last_week(frm, starts, prices):
+    """The week rolls at Tuesday 8 PM ET, before Tuesday's late games end. Keep grading the week that just
+    finished until nothing is open (or 3 days pass), saving it to docs/history/<from>.json and sending the
+    Won/Lost alerts for it. Returns True when that file changed."""
+    pf = (datetime.fromisoformat(frm) - timedelta(days=7)).date().isoformat()
+    pt = (datetime.fromisoformat(frm) - timedelta(days=1)).date().isoformat()
+    path = os.path.join(HIST, f"{pf}.json")
+    old = None
+    if os.path.exists(path):
+        try:
+            old = json.load(open(path))
+        except Exception:
+            old = None
+    if old is not None and old.get("source") == "backfill":
+        return False                                        # a rebuilt past week (backtest): leave it alone
+    still_open = old is None or any(b["status"] == "OPEN" for b in old.get("bets", []))
+    too_late = datetime.now(timezone.utc).date() > (datetime.fromisoformat(pt) + timedelta(days=3)).date()
+    if not still_open or (too_late and old is not None):
+        return False
+    eng = wl.Engine(pf, pt)
+    eng.starts, eng.price_cache = starts, prices            # shared caches: only new prices get fetched
+    eng.refresh()
+    st = json.loads(eng.snapshot())
+    st.update(source="final-week", built=int(time.time()))
+    print("last week:", sum(b["status"] == "OPEN" for b in st["bets"]), "still open; alerts sent:", notify(old, st))
+    os.makedirs(HIST, exist_ok=True)
+    json.dump(st, open(path, "w"), separators=(",", ":"))
+    sig = lambda x: sorted((bet_key(b), b["status"]) for b in (x or {}).get("bets", []))
+    return old is None or sig(old) != sig(st)                # publish right away only when a result changed
+
 def main():
     frm, to = os.environ.get("WF_FROM") or None, os.environ.get("WF_TO") or None
     if not (frm and to):
@@ -126,6 +158,11 @@ def main():
     except Exception:
         pass
     t0 = time.time()
+    try:
+        last_changed = finish_last_week(frm, eng.starts, eng.price_cache)
+    except Exception as e:
+        last_changed = False
+        print("last week grading failed:", e)
     eng.refresh()
     state = json.loads(eng.snapshot())
     state["source"] = "github-actions"
@@ -137,7 +174,7 @@ def main():
               open(CACHE, "w"), separators=(",", ":"))
     print("alerts sent:", notify(prev, state))
     sig = lambda s: sorted((bet_key(b), b["status"], b.get("units")) for b in (s or {}).get("bets", []))
-    if not prev or sig(prev) != sig(state) or (prev.get("from"), prev.get("to")) != (state["from"], state["to"]):
+    if last_changed or not prev or sig(prev) != sig(state) or (prev.get("from"), prev.get("to")) != (state["from"], state["to"]):
         open(os.path.join(ROOT, "state", "changed"), "w").write("1")   # tells the workflow to publish now
     n = {s: sum(b["status"].startswith(s) for b in state["bets"]) for s in ("OPEN", "W", "L", "SKIP")}
     print(f"{frm} to {to}: {len(state['bets'])} bets {n}, errors {state['errors']}, {state['took_s']}s")
