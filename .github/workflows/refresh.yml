@@ -2,7 +2,8 @@ name: refresh
 
 # GitHub only fires scheduled jobs every hour or two on small repos, so each run stays up for ~5h40m and
 # checks every 3 minutes. Phone alerts go out right away; results are published whenever a bet appears or
-# changes, and at least every 20 minutes. The schedule just makes sure a new run is queued when one ends.
+# changes, and at least every 20 minutes. Each run queues the next one as it starts (the concurrency group
+# holds it until this one finishes), so there is no gap; the schedule is only a backup.
 on:
   schedule:
     - cron: "*/30 * * * *"
@@ -10,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write                 # lets each run queue the next one
 
 concurrency:
   group: refresh
@@ -24,6 +26,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Queue the next run now, so it starts the moment this one ends (no gap waiting on the schedule)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run refresh.yml --ref main -R "${{ github.repository }}" || echo "could not queue the next run"
       - name: Watch bettors every 3 minutes
         env:
           WF_FROM: ${{ vars.WF_FROM }}
@@ -37,7 +43,7 @@ jobs:
             rm -f state/changed
             python run_once.py || echo "refresh failed, will retry"
             if [ -f state/changed ] || [ $((SECONDS - last)) -ge 1200 ]; then
-              git add docs/state.json state/cache.json
+              git add docs/state.json state/cache.json docs/history
               if ! git diff --cached --quiet; then
                 git commit -q -m "refresh $(date -u +%Y-%m-%dT%H:%MZ)"
                 git pull -q --rebase -X ours origin main || true
