@@ -71,8 +71,9 @@ def notify(prev, state):
     """Phone alerts for bets that are new or newly settled since the last run (same week only)."""
     if not NTFY or not prev or (prev.get("from"), prev.get("to")) != (state.get("from"), state.get("to")):
         return 0
-    old = {bet_key(b): b["status"] for b in prev.get("bets", [])}
-    old_bet = {bet_key(b): b for b in prev.get("bets", [])}
+    # only bets that were already counted: a bettor moving from watch to the bet list alerts his open bets as new
+    old = {bet_key(b): b["status"] for b in prev.get("bets", []) if not b.get("watch")}
+    old_bet = {bet_key(b): b for b in prev.get("bets", []) if not b.get("watch")}
     week = sum(b.get("u_pnl") or 0 for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
     sent = 0
     for b in state["bets"]:
