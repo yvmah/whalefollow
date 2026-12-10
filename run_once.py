@@ -26,8 +26,25 @@ def bet_key(b):
 
 UNIT_USD = 5   # 1u = $5 on a $100 bankroll (Dec 8, per Yash)
 
+MIN_BET_USD = 2   # never bet less than $2 (Dec 10, per Yash): Kalshi rounds its fee up to the cent, which bites on $1 bets
+
+def bet_usd(u):
+    """Dollars to bet for u units: the unit size, but at least the $2 minimum."""
+    return max(u * UNIT_USD, MIN_BET_USD)
+
 def usd(u):
-    return f"${u * UNIT_USD:,.0f}"
+    v = u * UNIT_USD
+    return f"${v:,.0f}" if abs(v - round(v)) < 0.005 else f"${v:,.2f}"   # $8, but $2.50 not $2
+
+def stake(u):
+    """'1.6u = $8', or '0.2u, bet $2 (minimum)' when the unit math comes out under $2."""
+    us = f"{u:.2f}".rstrip("0").rstrip(".")
+    return f"{us}u = {usd(u)}" if u * UNIT_USD >= MIN_BET_USD else f"{us}u, bet ${MIN_BET_USD} (minimum)"
+
+def won_usd(b):
+    """Dollars won or lost at what you actually bet (the $2 minimum included)."""
+    u = b.get("units") or 0
+    return (b.get("u_pnl") or 0) / u * bet_usd(u) if u else 0.0
 
 def fmt_line(x):
     return f"{x:g}"
@@ -75,6 +92,7 @@ def notify(prev, state):
     old = {bet_key(b): b["status"] for b in prev.get("bets", []) if not b.get("watch")}
     old_bet = {bet_key(b): b for b in prev.get("bets", []) if not b.get("watch")}
     week = sum(b.get("u_pnl") or 0 for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
+    week_usd = sum(won_usd(b) for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
     sent = 0
     for b in state["bets"]:
         if b.get("watch") or b["status"].startswith("SKIP"):
@@ -82,22 +100,22 @@ def notify(prev, state):
         k, was = bet_key(b), old.get(bet_key(b))
         if b["status"] == "OPEN" and was is None:
             mx = max_price(b)
-            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:.1f}u = {usd(b['units'])}"
+            push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b['units'])}"
                  f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
             mx = max_price(b)
-            push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {b['units']:.1f}u = {usd(b['units'])} total.\n"
+            push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {stake(b['units'])} total.\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
                  f"Was: {pick(old_bet[k])}. If you already bet that, you don't need both.", "arrows_counterclockwise")
             sent += 1
         elif b["status"] in ("W", "L") and was not in ("W", "L"):
             u = b.get("u_pnl") or 0
             push(f"{'Won' if b['status'] == 'W' else 'Lost'} {u:+.2f}u: {pick(b)}",
-                 f"{b['bettor']} · {b['units']:.1f}u ({usd(b['units'])}) at Kalshi {american(b.get('kalshi'))}\n"
-                 f"{'+' if u >= 0 else '-'}{usd(abs(u))} · Week so far: {week:+.2f}u ({'+' if week >= 0 else '-'}{usd(abs(week))})",
+                 f"{b['bettor']} · {b['units']:.1f}u (${bet_usd(b['units']):,.2f} bet) at Kalshi {american(b.get('kalshi'))}\n"
+                 f"{won_usd(b):+,.2f} dollars · Week so far: {week:+.2f}u ({week_usd:+,.2f} dollars)",
                  "white_check_mark" if b["status"] == "W" else "x")
             sent += 1
     return sent
