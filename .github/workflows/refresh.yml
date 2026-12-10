@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main                # newest commit, not the one current when this run was queued hours ago
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,16 +41,20 @@ jobs:
           git config user.email "whalefollow-bot@users.noreply.github.com"
           end=$((SECONDS + 20400))          # 5h40m
           last=-99999
+          publish() {
+            git add docs/state.json state/cache.json docs/history
+            git diff --cached --quiet || git commit -q -m "refresh $(date -u +%Y-%m-%dT%H:%MZ)"
+            # in a rebase "theirs" is this run's fresh commit: keep it over anything older on main
+            git pull -q --rebase -X theirs origin main || git rebase --abort
+            git push -q && last=$SECONDS || echo "push failed, will retry"   # also retries an earlier failed push
+          }
+          git pull -q --rebase origin main || true
           while [ $SECONDS -lt $end ]; do
             rm -f state/changed
             python run_once.py || echo "refresh failed, will retry"
             if [ -f state/changed ] || [ $((SECONDS - last)) -ge 1200 ]; then
-              git add docs/state.json state/cache.json docs/history
-              if ! git diff --cached --quiet; then
-                git commit -q -m "refresh $(date -u +%Y-%m-%dT%H:%MZ)"
-                git pull -q --rebase -X ours origin main || true
-                git push -q && last=$SECONDS || echo "push failed, will retry"
-              fi
+              publish
             fi
             sleep 180
           done
+          rm -f state/changed; python run_once.py || true; publish     # hand off with fresh results
