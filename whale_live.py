@@ -361,7 +361,9 @@ class Engine:
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
-                    if p["t_mid"] < cfg.get("since", 0):   # placed before we started following him: shown, never counted
+                    # a game that had already started (or finished) before we began following him is never counted;
+                    # his bets on games still ahead count from the moment we follow him, so they can be copied
+                    if (self.starts.get(p["cid"]) or p["t_mid"]) < cfg.get("since", 0):
                         b.update(watch=True, pre=True)
                     if p["hedged"]:
                         b["status"] = "SKIP two-sided"; bets.append(b); continue
