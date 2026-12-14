@@ -46,7 +46,8 @@ BETTORS = {
                            "since": 1796920890},   # followed from Dec 10, 11:41 AM ET
     "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1462.0)], "watch": True},
     "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 3617.0)], "watch": True},
-    "ic4cream":           {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0), ("cfb", "ML", 0, 2301.0)], "watch": True},   # Dec 13 screen
+    "ic4cream-NBA":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0)], "watch": True},    # Dec 13 screen
+    "ic4cream-CFB":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("cfb", "ML", 0, 2301.0)], "watch": True},   # same wallet, tracked separately
     "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
@@ -58,7 +59,8 @@ SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "K
 SOC_PREFIX = set(SOCCER) | {"fifwc", "ecs", "unl", "fifa", "wcq", "lib", "sud"}
 SER = {"nfl": {"ML": "KXNFLGAME", "SPREAD": "KXNFLSPREAD", "TOTAL": "KXNFLTOTAL"},
        "nba": {"ML": "KXNBAGAME", "SPREAD": "KXNBASPREAD"},
-       "cfb": {"ML": "KXNCAAFGAME", "SPREAD": "KXNCAAFSPREAD"}, "nhl": {"ML": "KXNHLGAME"}, "atp": {"ML": "KXATPMATCH"}}
+       "cfb": {"ML": "KXNCAAFGAME", "SPREAD": "KXNCAAFSPREAD"}, "nhl": {"ML": "KXNHLGAME"},
+       "cbb": {"ML": "KXNCAAMBGAME", "SPREAD": "KXNCAAMBSPREAD", "TOTAL": "KXNCAAMBTOTAL"}, "atp": {"ML": "KXATPMATCH"}}
 NFL = {"Cardinals":"ARI","Falcons":"ATL","Ravens":"BAL","Bills":"BUF","Panthers":"CAR","Bears":"CHI","Bengals":"CIN",
        "Browns":"CLE","Cowboys":"DAL","Broncos":"DEN","Lions":"DET","Packers":"GB","Texans":"HOU","Colts":"IND",
        "Jaguars":"JAC","Chiefs":"KC","Chargers":"LAC","Rams":"LAR","Raiders":"LV","Dolphins":"MIA","Vikings":"MIN",
@@ -293,6 +295,14 @@ class Engine:
             lm = re.search(r"O/U\s*([\d.]+)", title)
             if not lm: return None
             line = float(lm.group(1)); codes = [ab[t] for t in vs(title) if ab and t in ab]
+            if not ab:   # no team codes (college): keep only the game whose Kalshi rules name both teams
+                tv = vs(title)
+                def same_game(x):
+                    g = re.search(r" in the (.+?) vs\.? (.+?) (?:men's|women's|college|game)", x.get("rules_primary") or "")
+                    return bool(g) and len(tv) == 2 and name_score(tv[0], g.group(1)) >= 0.6 and name_score(tv[1], g.group(2)) >= 0.6
+                ms = [x for x in ms if same_game(x)]
+                if not ms: return None
+                codes = [ms[0]["event_ticker"]]
             m = next((x for x in ms if x.get("floor_strike") is not None and abs(float(x["floor_strike"]) - line) < 1e-9
                       and all(c in x["event_ticker"] for c in codes)), None)
             over = side.lower() == "over"
