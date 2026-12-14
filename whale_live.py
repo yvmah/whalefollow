@@ -19,6 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 POLY = "https://data-api.polymarket.com/v2"
 KAL = "https://api.elections.kalshi.com/trade-api/v2"
 MAX_SLIP, MIN_UNITS, MAX_UNITS, HEDGE_SKIP, COPY_LAG_S = 0.03, 0.2, 3.0, 0.25, 60
+MIN_BET_UNITS = 0.3     # final size under 0.3u (after half size / bowls): dropped entirely, no bet, no alert (Dec 13)
 
 BETTORS = {
     "justwins":           {"u": "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc", "rules": [("nfl", "SPREAD", 0, 40386.17)]},
@@ -358,6 +359,7 @@ class Engine:
                     units = round(min(MAX_UNITS, round(raw * 10) / 10) * cfg.get("scale", 1), 2)
                     bowl = p["sp"] == "cfb" and p["d"] >= BOWL_FROM and not cfp_game(p["title"])
                     if bowl: units = round(units / 2, 2)
+                    if units < MIN_BET_UNITS - 1e-9: continue
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
@@ -428,7 +430,7 @@ class Engine:
         with self.lock:
             self.state = {"status": "ok" if not errors else "partial", "errors": errors, "from": self.frm, "to": self.to,
                           "updated": int(time.time()), "bets": bets, "bettors": summ, "timeline": tl,
-                          "rules": {"max_slip_c": MAX_SLIP * 100, "min_units": MIN_UNITS, "max_units": MAX_UNITS,
+                          "rules": {"max_slip_c": MAX_SLIP * 100, "min_units": MIN_UNITS, "min_bet_units": MIN_BET_UNITS, "max_units": MAX_UNITS,
                                     "copy_lag_s": COPY_LAG_S}}
 
     def snapshot(self):
