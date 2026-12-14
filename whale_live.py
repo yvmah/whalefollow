@@ -37,7 +37,8 @@ BETTORS = {
     # added Dec 7 at full size per Yash: #9 monthly sports PnL, pregame, NHL ML 20-7 and NBA spread 14-9 over ~5 wks
     "0x4924":             {"u": "0x492442eab586f242b53bda933fd5de859c8a3782", "rules": [("nba", "SPREAD", 0, 79924.0), ("nhl", "ML", 0, 94330.0)],
                            "since": 1796690700},   # followed from Dec 7, 7:45 PM ET
-    "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "watch": True},
+    "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "scale": 0.5,
+                           "since": 1797211719},   # watch Dec 2-13 (13-5, +9.18u); half size from Dec 13 review
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
     "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 3045.0)], "watch": True},
     # promoted Dec 10 per Yash: half size from now; full size at the Jan 4 rescreen if still positive over ~100 live bets
