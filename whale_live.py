@@ -46,6 +46,8 @@ BETTORS = {
                            "since": 1796920890},   # followed from Dec 10, 11:41 AM ET
     "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1462.0)], "watch": True},
     "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 3617.0)], "watch": True},
+    "ic4cream":           {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0), ("cfb", "ML", 0, 2301.0)], "watch": True},   # Dec 13 screen
+    "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
