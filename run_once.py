@@ -62,6 +62,12 @@ def apply_netting(bets):
     """Two counted bettors on opposite sides of the same game (any sport): bet only the net. Each bet still
     grades on its own in the model; this only adds net_units and a note for what to actually bet."""
     groups = {}
+    for b in bets:                         # start clean so running it twice (past weeks) never doubles a note
+        b.pop("net_units", None)
+        if b.get("note") and "opposite sides" in b["note"]:
+            keep = [x for x in b["note"].split("; ") if not x.startswith("opposite sides")]
+            if keep: b["note"] = "; ".join(keep)
+            else: b.pop("note")
     for b in bets:
         t = b.get("ticker") or ""
         if b.get("watch") or b.get("pre") or b["status"] not in ("OPEN", "W", "L") or t.count("-") < 2:
@@ -218,9 +224,12 @@ def prune_history():
             st = json.load(open(f))
         except Exception:
             continue
-        if prune_small(st):
+        before = json.dumps(st["bets"], sort_keys=True)
+        prune_small(st)
+        apply_netting(st["bets"])            # past weeks show the opposite-sides netting too (Dec 13)
+        if json.dumps(st["bets"], sort_keys=True) != before:
             json.dump(st, open(f, "w"), separators=(",", ":"))
-            print("pruned small bets from", os.path.basename(f))
+            print("updated past week", os.path.basename(f))
             changed = True
     return changed
 
