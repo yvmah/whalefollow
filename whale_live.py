@@ -49,6 +49,8 @@ BETTORS = {
     "ic4cream-NBA":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0)], "watch": True},    # Dec 13 screen
     "ic4cream-CFB":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("cfb", "ML", 0, 2301.0)], "watch": True},   # same wallet, tracked separately
     "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
+    "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 283.0)], "watch": True},     # Dec 13 CBB screen
+    "MAGATheeStallion":   {"u": "0x2b344112f63e69a2e411b0cb7f200cbc0051176e", "rules": [("cbb", "SPREAD", 0, 3071.0)], "watch": True},   # Dec 13 CBB screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
