@@ -84,7 +84,7 @@ const cl = x => x > 0 ? 'pos' : x < 0 ? 'neg' : '';
 
 let S = null, F = 'ALL';
 // ---------- rendering
-const SP = {NFL: 'NFL', CFB: 'NCAAF', NBA: 'NBA', NHL: 'NHL', SOCCER: 'SOCCER', ATP: 'TENNIS'};
+const SP = {NFL: 'NFL', CFB: 'NCAAF', NBA: 'NBA', NHL: 'NHL', SOCCER: 'SOCCER', ATP: 'TENNIS', CBB: 'NCAAB'};
 const kickTxt = b => { if (!b.kick) return new Date(b.date + 'T12:00').toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}); const d = new Date(b.kick * 1000); return d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}) + ', ' + d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}); };
 function pick(b) {
   const t = b.title || ''; let m = t.match(/^Spread:\s*(.+?)\s*\(-?([\d.]+)\)/); const kl = b.kline != null ? String(b.kline) : null;
