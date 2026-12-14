@@ -49,6 +49,48 @@ def won_usd(b):
 def fmt_line(x):
     return f"{x:g}"
 
+def _opposite(a, b):
+    """Same game and bet type, other side. ML: a different team's market on the same side (YES/YES), or the
+    same market on the other side. Spread/total: the other team, or Over vs Under, whatever the line."""
+    if a.get("ticker") == b.get("ticker"):
+        return a.get("kside") != b.get("kside")
+    if a["kind"].split()[-1] in ("SPREAD", "TOTAL"):
+        return (a.get("side") or "").lower() != (b.get("side") or "").lower()
+    return a.get("kside") == b.get("kside")
+
+def apply_netting(bets):
+    """Two counted bettors on opposite sides of the same game (any sport): bet only the net. Each bet still
+    grades on its own in the model; this only adds net_units and a note for what to actually bet."""
+    groups = {}
+    for b in bets:
+        t = b.get("ticker") or ""
+        if b.get("watch") or b.get("pre") or b["status"] not in ("OPEN", "W", "L") or t.count("-") < 2:
+            continue
+        groups.setdefault((t.rsplit("-", 1)[0], b["kind"].split()[-1]), []).append(b)
+    for g in groups.values():
+        ref = g[0]
+        sides = [(b, -1 if b is not ref and _opposite(ref, b) else 1) for b in g]
+        if all(s == 1 for _, s in sides):
+            continue
+        net = sum(b["units"] * s for b, s in sides)
+        win = 1 if net > 0 else -1
+        wins = [b for b, s in sides if s == win]
+        tot = sum(b["units"] for b in wins)
+        size = abs(net) if abs(net) >= wl.MIN_BET_UNITS - 1e-9 else 0.0
+        short = lambda x: pick(x).split(" (")[0]
+        label = short(wins[0])
+        for b, s in sides:
+            others = ", ".join(f'{o["bettor"]} {short(o)} {o["units"]:g}u' for o, so in sides if so != s)
+            if size == 0:
+                b["net_units"], txt = 0.0, f"opposite sides with {others}: net under {wl.MIN_BET_UNITS:g}u, skip both"
+            elif s == win:
+                b["net_units"] = round(b["units"] / tot * size, 2)
+                txt = f"opposite sides with {others}: bet the net, {label} {size:g}u"
+            else:
+                b["net_units"], txt = 0.0, f"opposite sides with {others}: skip, net is {label} {size:g}u"
+            b["note"] = (b["note"] + "; " if b.get("note") else "") + txt
+    return bets
+
 def pick(b):
     """The bet as placed on Kalshi. If Kalshi lacked his line, show the Kalshi line and his in brackets."""
     t, side = b.get("title") or "", b.get("side") or ""
@@ -98,7 +140,16 @@ def notify(prev, state):
         if b.get("watch") or b["status"].startswith("SKIP"):
             continue
         k, was = bet_key(b), old.get(bet_key(b))
-        if b["status"] == "OPEN" and was is None:
+        if b["status"] == "OPEN" and was is None and b.get("net_units") is not None:
+            mx = max_price(b)
+            push(f"New bet (opposite sides): {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:g}u\n"
+                 f"{b['note']}\n"
+                 f"Haven't bet either side yet? Bet only the net"
+                 f"{' (' + stake(b['net_units']) + ' on this side)' if b['net_units'] else ', not this one'}.\n"
+                 f"Already bet the other side? Betting this too ends up the same as the net, just more fees.\n"
+                 f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). His price {round(b['his'] * 100, 1)}c", "scales")
+            sent += 1
+        elif b["status"] == "OPEN" and was is None:
             mx = max_price(b)
             push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b['units'])}"
                  f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
@@ -196,6 +247,7 @@ def finish_last_week(frm, starts, prices):
     eng.starts, eng.price_cache = starts, prices            # shared caches: only new prices get fetched
     eng.refresh()
     st = json.loads(eng.snapshot())
+    apply_netting(st["bets"])
     st.update(source="final-week", built=int(time.time()))
     print("last week:", sum(b["status"] == "OPEN" for b in st["bets"]), "still open; alerts sent:", notify(old, st))
     os.makedirs(HIST, exist_ok=True)
@@ -242,6 +294,7 @@ def main():
         print("last week grading failed:", e)
     eng.refresh()
     state = json.loads(eng.snapshot())
+    apply_netting(state["bets"])
     state["source"] = "github-actions"
     lw = last_week(frm)
     if lw:
