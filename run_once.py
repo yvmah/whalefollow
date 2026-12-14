@@ -7,7 +7,7 @@ Week: Wednesday-to-Tuesday in US Eastern time, unless WF_FROM / WF_TO are set. F
 switches to the coming week, so the dashboard is always tracking the upcoming slate.
 Caches (Kalshi entry prices, kickoff times) live in state/cache.json between runs.
 """
-import json, os, sys, time, urllib.request
+import glob, json, os, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import whale_live as wl
@@ -129,6 +129,50 @@ def week_range(now=None):
 
 HIST = os.path.join(ROOT, "docs", "history")
 
+def prune_small(st):
+    """Drop bets under wl.MIN_BET_UNITS from a saved week and fix its summaries. Returns True if anything changed."""
+    small = lambda b: (b.get("units") or 0) < wl.MIN_BET_UNITS - 1e-9
+    gone = [b for b in st.get("bets", []) if small(b)]
+    if not gone:
+        return False
+    st["bets"] = [b for b in st["bets"] if not small(b)]
+    for s in st.get("bettors", []):
+        mine = [b for b in gone if b["bettor"] == s["bettor"]]
+        g = [b for b in mine if b["status"] in ("W", "L") and not b.get("pre")]
+        op = [b for b in mine if b["status"] == "OPEN" and not b.get("pre")]
+        s["w"] -= sum(b["status"] == "W" for b in g); s["l"] -= sum(b["status"] == "L" for b in g)
+        s["risked"] = round(s["risked"] - sum(b["units"] for b in g), 1)
+        s["pnl"] = round(s["pnl"] - sum(b.get("u_pnl") or 0 for b in g), 2)
+        s["roi"] = round(s["pnl"] / s["risked"], 4) if s["risked"] > 1e-9 else None
+        s["open"] -= len(op); s["open_units"] = round(s["open_units"] - sum(b["units"] for b in op), 1)
+        s["live"] = round(s.get("live", 0) - sum(b.get("u_live", 0) for b in op), 2)
+        for key, test in (("skip_moved", lambda x: x == "SKIP price moved"),
+                          ("skip_market", lambda x: x in ("SKIP no Kalshi market", "SKIP no Kalshi quote")),
+                          ("skip_two", lambda x: x == "SKIP two-sided")):
+            if key in s:
+                s[key] -= sum(test(b["status"]) for b in mine)
+    settled = sorted([b for b in st["bets"] if b["status"] in ("W", "L") and not b.get("watch")], key=lambda b: b.get("settled") or 0)
+    tl, cum = [], 0.0
+    for b in settled:
+        cum += b.get("u_pnl") or 0
+        tl.append({"t": b.get("settled"), "cum": round(cum, 2), "bettor": b["bettor"], "bet": f'{b["side"]} ({b["title"]})', "u": b.get("u_pnl")})
+    st["timeline"] = tl
+    return True
+
+def prune_history():
+    """Past weeks follow the same 0.3u floor as new bets (backtest week included)."""
+    changed = False
+    for f in sorted(glob.glob(os.path.join(HIST, "*.json"))):
+        try:
+            st = json.load(open(f))
+        except Exception:
+            continue
+        if prune_small(st):
+            json.dump(st, open(f, "w"), separators=(",", ":"))
+            print("pruned small bets from", os.path.basename(f))
+            changed = True
+    return changed
+
 def finish_last_week(frm, starts, prices):
     """The week rolls at Tuesday 8 PM ET, before Tuesday's late games end. Keep grading the week that just
     finished until nothing is open (or 3 days pass), saving it to docs/history/<from>.json and sending the
@@ -191,7 +235,8 @@ def main():
         pass
     t0 = time.time()
     try:
-        last_changed = finish_last_week(frm, eng.starts, eng.price_cache)
+        last_changed = prune_history()
+        last_changed = finish_last_week(frm, eng.starts, eng.price_cache) or last_changed
     except Exception as e:
         last_changed = False
         print("last week grading failed:", e)
