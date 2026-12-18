@@ -43,13 +43,16 @@ BETTORS = {
     "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 3045.0)], "watch": True},
     # promoted Dec 10 per Yash: half size from now; full size at the Jan 4 rescreen if still positive over ~100 live bets
     "roldy":              {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "scale": 0.5,
-                           "since": 1796920890},   # followed from Dec 10, 11:41 AM ET
+                           "since": 1796920890, "until": 1797622415},   # bet list Dec 10 11:41 AM to Dec 18 review (bets he placed before then stay counted)
+    "roldy-watch":        {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "watch": True,
+                           "after": 1797622415},   # back on watch from Dec 18 review (bet list: 14-20, -2.87u)
     "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1462.0)], "watch": True},
     "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 3617.0)], "watch": True},
     "ic4cream-NBA":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0)], "watch": True},    # Dec 13 screen
     "ic4cream-CFB":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("cfb", "ML", 0, 2301.0)], "watch": True},   # same wallet, tracked separately
     "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
-    "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 283.0)], "watch": True},     # Dec 13 CBB screen
+    "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 734.0)], "scale": 0.33,
+                           "since": 1797622415},   # watch Dec 13-18 (16-10, +11.28u at the old $283 median); 1/3 size, median fixed to $734 at Dec 18 review
     "MAGATheeStallion":   {"u": "0x2b344112f63e69a2e411b0cb7f200cbc0051176e", "rules": [("cbb", "SPREAD", 0, 3071.0)], "watch": True},   # Dec 13 CBB screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
 }
@@ -375,6 +378,8 @@ class Engine:
                     bowl = p["sp"] == "cfb" and p["d"] >= BOWL_FROM and not cfp_game(p["title"])
                     if bowl: units = round(units / 2, 2)
                     if units < MIN_BET_UNITS - 1e-9: continue
+                    if cfg.get("until") and p["t_mid"] >= cfg["until"]: continue   # moved off this entry: later bets go to its watch entry
+                    if cfg.get("after") and p["t_mid"] < cfg["after"]: continue    # watch entry only takes bets placed after the move
                     b = {"bettor": name, "watch": bool(cfg.get("watch")), "date": p["d"], "kind": f'{p["sp"].upper()} {p["k"]}',
                          "title": p["title"], "side": p["side"], "cost": round(p["cost"]), "his": round(p["wp"], 4),
                          "units": units, "t": p["t_mid"], "status": None, "kick": self.starts.get(p["cid"])}
