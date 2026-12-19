@@ -19,7 +19,7 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 POLY = "https://data-api.polymarket.com/v2"
 KAL = "https://api.elections.kalshi.com/trade-api/v2"
 MAX_SLIP, MIN_UNITS, MAX_UNITS, HEDGE_SKIP, COPY_LAG_S = 0.03, 0.2, 3.0, 0.25, 60
-MIN_BET_UNITS = 0.3     # final size under 0.3u (after half size / bowls): dropped entirely, no bet, no alert (Dec 13)
+MIN_BET_UNITS = 0.5     # final size under 0.5u (after half size / bowls): dropped entirely, no bet, no alert (0.3 on Dec 13, 0.5 on Dec 19; applies to past weeks too)
 
 BETTORS = {
     "justwins":           {"u": "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc", "rules": [("nfl", "SPREAD", 0, 40386.17)]},
