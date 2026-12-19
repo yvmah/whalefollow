@@ -7,7 +7,7 @@ Week: Wednesday-to-Tuesday in US Eastern time, unless WF_FROM / WF_TO are set. F
 switches to the coming week, so the dashboard is always tracking the upcoming slate.
 Caches (Kalshi entry prices, kickoff times) live in state/cache.json between runs.
 """
-import glob, json, os, sys, time, urllib.request
+import glob, json, math, os, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import whale_live as wl
@@ -160,6 +160,7 @@ def notify(prev, state):
             push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b['units'])}"
                  f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
+                 f"Cheaper: post a limit buy at {math.floor(b['his'] * 100 + 1e-9)}c (his price), 1/4 the fee if it fills.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
@@ -277,6 +278,70 @@ def resize_week(st):
     st["medians_v"] = MEDIANS_V
     return True
 
+# ---- closing line value and limit-order check (Dec 19) -----------------------------------------------
+# For every bet once its game starts: the Kalshi price for our side at kickoff (close_c), how far it moved from the
+# price we'd have paid (clv_c, + = market moved our way), and whether a resting buy at his price (lim_c) would have
+# been reached between our alert and kickoff (lim_hit: our side's ask dipped to lim_c or lower). Kalshi 1-minute
+# candles (hourly when the bet was placed more than 3 days out). Results are cached in state/cache.json.
+CLV = {}
+_clv_budget = [80]
+
+def _clv_one(b):
+    tk, kick, t = b.get("ticker"), b.get("kick"), b.get("t")
+    if not (tk and kick and t and b.get("his")) or kick > time.time():
+        return None
+    t0, t1 = int(t + wl.COPY_LAG_S), int(kick)
+    if t1 <= t0:
+        return {"clv_na": True}
+    per = 1 if t1 - t0 <= 3 * 86400 else 60
+    j = wl.get_json(f"{wl.KAL}/series/{tk.split('-')[0]}/markets/{tk}/candlesticks",
+                    {"start_ts": t0, "end_ts": t1, "period_interval": per})
+    def g(c, side, f):
+        try: return float((c.get(side) or {}).get(f))
+        except (TypeError, ValueError): return None
+    low = close = None
+    for c in j.get("candlesticks") or []:
+        if (c.get("end_period_ts") or 0) > t1 + per * 60:
+            continue
+        if b.get("kside", "YES") == "YES":
+            lo, cl = g(c, "yes_ask", "low_dollars"), g(c, "yes_ask", "close_dollars")
+        else:
+            hb, cb = g(c, "yes_bid", "high_dollars"), g(c, "yes_bid", "close_dollars")
+            lo, cl = (1 - hb if hb else None), (1 - cb if cb else None)
+        if lo is not None and 0 < lo < 1: low = lo if low is None else min(low, lo)
+        if cl is not None and 0 < cl < 1: close = cl
+    if close is None:
+        return {"clv_na": True}
+    lim = math.floor(b["his"] * 100 + 1e-9) / 100
+    return {"close_c": round(close * 100, 1), "clv_c": round((close - (b.get("kalshi") or b["his"])) * 100, 1),
+            "lim_c": round(lim * 100), "low_c": round(low * 100, 1) if low is not None else None,
+            "lim_hit": bool(low is not None and low <= lim + 1e-9)}
+
+def add_clv(st):
+    """Fill closing-line / limit fields on a week's bets and add per-bettor averages. Returns True if anything changed."""
+    changed = False
+    for b in st.get("bets", []):
+        if b.get("pre") or b["status"] not in ("OPEN", "W", "L"):
+            continue
+        k = bet_key(b)
+        if k not in CLV and _clv_budget[0] > 0 and (b.get("kick") or 1e12) < time.time():
+            _clv_budget[0] -= 1
+            try:
+                r = _clv_one(b)
+            except Exception as e:
+                print("clv failed", b.get("ticker"), e); r = None
+            if r is not None:
+                CLV[k] = r
+        if k in CLV and any(b.get(f) != v for f, v in CLV[k].items()):
+            b.update(CLV[k]); changed = True
+    for s in st.get("bettors", []):
+        xs = [b for b in st.get("bets", []) if b["bettor"] == s["bettor"] and "clv_c" in b and not b.get("pre")]
+        new = {"clv": round(sum(b["clv_c"] for b in xs) / len(xs), 2) if xs else None, "clv_n": len(xs),
+               "lim_rate": round(sum(bool(b.get("lim_hit")) for b in xs) / len(xs), 3) if xs else None}
+        if any(s.get(f) != v for f, v in new.items()):
+            s.update(new); changed = True
+    return changed
+
 def prune_history():
     """Past weeks follow the same 0.3u floor as new bets (backtest week included)."""
     changed = False
@@ -289,7 +354,8 @@ def prune_history():
         resized = resize_week(st)
         prune_small(st)
         apply_netting(st["bets"])            # past weeks show the opposite-sides netting too (Dec 13)
-        if resized or json.dumps(st["bets"], sort_keys=True) != before:
+        clv_new = add_clv(st)
+        if resized or clv_new or json.dumps(st["bets"], sort_keys=True) != before:
             json.dump(st, open(f, "w"), separators=(",", ":"))
             print("updated past week", os.path.basename(f))
             changed = True
@@ -351,6 +417,10 @@ def main():
             eng.price_cache = {tuple(k.split("|")[:2]) + (int(k.split("|")[2]),): v for k, v in c.get("prices", {}).items()}
         except Exception as e:
             print("cache ignored:", e)
+    try:
+        CLV.update(json.load(open(CACHE)).get("clv", {}))
+    except Exception:
+        pass
     prev = None
     try:
         prev = json.load(open(OUT))
@@ -366,6 +436,7 @@ def main():
     eng.refresh()
     state = json.loads(eng.snapshot())
     apply_netting(state["bets"])
+    add_clv(state)
     state["source"] = "github-actions"
     lw = last_week(frm)
     if lw:
@@ -374,7 +445,7 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(state, open(OUT, "w"), separators=(",", ":"))
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
-    json.dump({"starts": eng.starts, "prices": {"|".join(map(str, k)): v for k, v in eng.price_cache.items()}},
+    json.dump({"starts": eng.starts, "prices": {"|".join(map(str, k)): v for k, v in eng.price_cache.items()}, "clv": CLV},
               open(CACHE, "w"), separators=(",", ":"))
     print("alerts sent:", notify(prev, state))
     sig = lambda s: sorted((bet_key(b), b["status"], b.get("units"), bool(b.get("watch"))) for b in (s or {}).get("bets", []))   # watch->counted publishes now
