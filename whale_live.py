@@ -40,14 +40,14 @@ BETTORS = {
     "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1275.0)], "scale": 0.75,
                            "since": 1797211719},   # watch Dec 2-13 (13-5, +9.18u); 3/4 size from Dec 13 review
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
-    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 3045.0)], "watch": True},
+    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 4487.0)], "watch": True},
     # promoted Dec 10 per Yash: half size from now; full size at the Jan 4 rescreen if still positive over ~100 live bets
     "roldy":              {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "scale": 0.5,
                            "since": 1796920890, "until": 1797622415},   # bet list Dec 10 11:41 AM to Dec 18 review (bets he placed before then stay counted)
     "roldy-watch":        {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "watch": True,
                            "after": 1797622415},   # back on watch from Dec 18 review (bet list: 14-20, -2.87u)
-    "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1462.0)], "watch": True},
-    "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 6224.0)], "watch": True},
+    "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1957.0)], "watch": True},
+    "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 9206.0)], "watch": True},
     "ic4cream-NBA":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0)], "watch": True},    # Dec 13 screen
     "ic4cream-CFB":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("cfb", "ML", 0, 2301.0)], "watch": True},   # same wallet, tracked separately
     "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
