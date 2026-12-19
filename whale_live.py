@@ -23,21 +23,21 @@ MIN_BET_UNITS = 0.3     # final size under 0.3u (after half size / bowls): dropp
 
 BETTORS = {
     "justwins":           {"u": "0xa2cced8bfae7d645f7f437fb76becf2fcbb70cbc", "rules": [("nfl", "SPREAD", 0, 40386.17)]},
-    "BreakTheBank":       {"u": "0xf0318c32136c2db7fec88b84869aee6a1106c80c", "rules": [("nfl", "TOTAL", 0, 14817.41), ("nfl", "ML", 0.45, 227535.96)]},
+    "BreakTheBank":       {"u": "0xf0318c32136c2db7fec88b84869aee6a1106c80c", "rules": [("nfl", "TOTAL", 0, 71037.0), ("nfl", "ML", 0.45, 227535.96)]},
     "Mikal25":            {"u": "0xe5b70fd855af9258d9463992e4f1ed7987905ee3", "rules": [("nfl", "ML", 0, 30985.57)]},
-    "primm":              {"u": "0xd38b71f3e8ed1af71983e5c309eac3dfa9b35029", "rules": [("cfb", "ML", 0, 3976.74)]},
+    "primm":              {"u": "0xd38b71f3e8ed1af71983e5c309eac3dfa9b35029", "rules": [("cfb", "ML", 0, 5504.0)]},
     "Kch-Temp":           {"u": "0x924379a79c64b77ad5816ad362122a5f6228658e", "rules": [("cfb", "ML", 0, 35920.45)]},
-    "lightotunnel35":     {"u": "0xeecca68c6ba447d104fe8945aa143344dd858392", "rules": [("cfb", "SPREAD", 0, 4907.25)]},
-    "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 5397.40)], "watch": True},
+    "lightotunnel35":     {"u": "0xeecca68c6ba447d104fe8945aa143344dd858392", "rules": [("cfb", "SPREAD", 0, 8727.0)]},
+    "gmpm2":              {"u": "0x67542c3219b37fd1610aad290676ff91cdbfe3bc", "rules": [("cfb", "SPREAD", 0, 4273.0)], "watch": True},
     "beautifulobsession": {"u": "0x0b0e1eb890038cc0f98d26d34842bbe4d1434826", "rules": [("soccer", "ML", 0, 9939.99)]},
     # added Dec 2: NBA spreads, pre-game 60 games 68% this season (no history before it), full size per Yash
-    "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 10000.0)]},
+    "chongchong37":       {"u": "0x2879ded7fe05df00eddbb2fba412a0d30964411a", "rules": [("nba", "SPREAD", 0, 7175.0)]},
     "Greedo":             {"u": "0x457f2814dac53a0a9951b5c2ea5a9db20896aa1a", "rules": [("nba", "ML", 0, 9300.0)], "watch": True},
     # added Dec 7: NBA spreads 60-45 (+23%) pregame over 5 wks, but sprays 18 niches; high volume so watch to confirm
     # added Dec 7 at full size per Yash: #9 monthly sports PnL, pregame, NHL ML 20-7 and NBA spread 14-9 over ~5 wks
     "0x4924":             {"u": "0x492442eab586f242b53bda933fd5de859c8a3782", "rules": [("nba", "SPREAD", 0, 79924.0), ("nhl", "ML", 0, 94330.0)],
                            "since": 1796690700},   # followed from Dec 7, 7:45 PM ET
-    "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1878.0)], "scale": 0.75,
+    "hi774c":             {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1275.0)], "scale": 0.75,
                            "since": 1797211719},   # watch Dec 2-13 (13-5, +9.18u); 3/4 size from Dec 13 review
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
     "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 3045.0)], "watch": True},
@@ -47,11 +47,11 @@ BETTORS = {
     "roldy-watch":        {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "watch": True,
                            "after": 1797622415},   # back on watch from Dec 18 review (bet list: 14-20, -2.87u)
     "JAMJAMJAM4":         {"u": "0xe8c4d68aff65b38cac46987b9b65e01eb47d395d", "rules": [("soccer", "ML", 0, 1462.0)], "watch": True},
-    "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 3617.0)], "watch": True},
+    "0x2c33":             {"u": "0x2c335066fe58fe9237c3d3dc7b275c2a034a0563", "rules": [("soccer", "ML", 0, 6224.0)], "watch": True},
     "ic4cream-NBA":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("nba", "ML", 0, 476.0)], "watch": True},    # Dec 13 screen
     "ic4cream-CFB":       {"u": "0x27f738fe203827445690339104aae35b20bc44b0", "rules": [("cfb", "ML", 0, 2301.0)], "watch": True},   # same wallet, tracked separately
     "qinlaoban":          {"u": "0x1aa20e9c2b2a3963dabb3bf8b36b39abbe2030cc", "rules": [("nba", "SPREAD", 0, 3840.0)], "watch": True},   # Dec 13 screen
-    "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 734.0)], "scale": 0.33,
+    "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 496.0)], "scale": 0.33,
                            "since": 1797622415},   # watch Dec 13-18 (16-10, +11.28u at the old $283 median); 1/3 size, median fixed to $734 at Dec 18 review
     "MAGATheeStallion":   {"u": "0x2b344112f63e69a2e411b0cb7f200cbc0051176e", "rules": [("cbb", "SPREAD", 0, 3071.0)], "watch": True},   # Dec 13 CBB screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
