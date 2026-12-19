@@ -216,6 +216,58 @@ def prune_small(st):
     st["timeline"] = tl
     return True
 
+# Dec 18 median check: each bettor's median reset to his last 45 days of pregame bets. Past weeks are resized to
+# the new medians once (old median -> new), so every week is on the same footing. HomeRunHazard was tracked at $283.
+MEDIAN_FIX = {("BreakTheBank", "NFL TOTAL"): (14817.41, 71037.0), ("lightotunnel35", "CFB SPREAD"): (4907.25, 8727.0),
+              ("primm", "CFB ML"): (3976.74, 5504.0), ("0x2c33", "SOCCER ML"): (3617.0, 6224.0),
+              ("hi774c", "NBA SPREAD"): (1878.0, 1275.0), ("chongchong37", "NBA SPREAD"): (10000.0, 7175.0),
+              ("gmpm2", "CFB SPREAD"): (5397.4, 4273.0), ("HomeRunHazard", "CBB TOTAL"): (283.0, 496.0)}
+MEDIANS_V = 2
+_SIZES = (1.0, 0.75, 0.5, 0.375, 0.33, 0.25, 0.165)
+
+def resize_week(st):
+    """Resize a saved week to the current medians, drop what falls under the floor, and rebuild its summaries."""
+    if st.get("medians_v", 1) >= MEDIANS_V:
+        return False
+    keep = []
+    for b in st.get("bets", []):
+        fix = MEDIAN_FIX.get((b["bettor"], b["kind"]))
+        if fix and b.get("cost"):
+            old, new = fix
+            was = min(wl.MAX_UNITS, round(b["cost"] / old * 10) / 10) or b["units"]
+            mult = min(_SIZES, key=lambda s: abs(s - b["units"] / was))      # his size (half, 3/4, bowl) at the time
+            raw = b["cost"] / new
+            if raw < wl.MIN_UNITS:
+                continue
+            u = round(min(wl.MAX_UNITS, round(raw * 10) / 10) * mult, 2)
+            if u < wl.MIN_BET_UNITS - 1e-9:
+                continue
+            if b["status"] in ("W", "L") and b.get("kalshi"):
+                kp = b["kalshi"]
+                b["u_pnl"] = round((u * (1 - kp) / kp if b["status"] == "W" else -u) - u * 0.07 * (1 - kp), 2)
+            b["units"] = u
+        keep.append(b)
+    st["bets"] = keep
+    for s in st.get("bettors", []):
+        mine = [b for b in keep if b["bettor"] == s["bettor"]]
+        g = [b for b in mine if b["status"] in ("W", "L") and not b.get("pre")]
+        op = [b for b in mine if b["status"] == "OPEN" and not b.get("pre")]
+        s["w"] = sum(b["status"] == "W" for b in g); s["l"] = sum(b["status"] == "L" for b in g)
+        s["risked"] = round(sum(b["units"] for b in g), 1); s["pnl"] = round(sum(b["u_pnl"] or 0 for b in g), 2)
+        s["roi"] = round(s["pnl"] / s["risked"], 4) if s["risked"] else None
+        s["open"] = len(op); s["open_units"] = round(sum(b["units"] for b in op), 1)
+        s["skip_moved"] = sum(b["status"] == "SKIP price moved" for b in mine)
+        s["skip_market"] = sum(b["status"] in ("SKIP no Kalshi market", "SKIP no Kalshi quote") for b in mine)
+        s["skip_two"] = sum(b["status"] == "SKIP two-sided" for b in mine)
+    settled = sorted([b for b in keep if b["status"] in ("W", "L") and not b.get("watch")], key=lambda b: b.get("settled") or 0)
+    tl, cum = [], 0.0
+    for b in settled:
+        cum += b.get("u_pnl") or 0
+        tl.append({"t": b.get("settled"), "cum": round(cum, 2), "bettor": b["bettor"], "bet": f'{b["side"]} ({b["title"]})', "u": b.get("u_pnl")})
+    st["timeline"] = tl
+    st["medians_v"] = MEDIANS_V
+    return True
+
 def prune_history():
     """Past weeks follow the same 0.3u floor as new bets (backtest week included)."""
     changed = False
@@ -225,9 +277,10 @@ def prune_history():
         except Exception:
             continue
         before = json.dumps(st["bets"], sort_keys=True)
+        resized = resize_week(st)
         prune_small(st)
         apply_netting(st["bets"])            # past weeks show the opposite-sides netting too (Dec 13)
-        if json.dumps(st["bets"], sort_keys=True) != before:
+        if resized or json.dumps(st["bets"], sort_keys=True) != before:
             json.dump(st, open(f, "w"), separators=(",", ":"))
             print("updated past week", os.path.basename(f))
             changed = True
