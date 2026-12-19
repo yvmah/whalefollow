@@ -160,7 +160,6 @@ def notify(prev, state):
             push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b['units'])}"
                  f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
-                 f"Cheaper: post a limit buy at {math.floor(b['his'] * 100 + 1e-9)}c (his price), 1/4 the fee if it fills.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
@@ -332,12 +331,16 @@ def add_clv(st):
                 print("clv failed", b.get("ticker"), e); r = None
             if r is not None:
                 CLV[k] = r
-        if k in CLV and any(b.get(f) != v for f, v in CLV[k].items()):
-            b.update(CLV[k]); changed = True
+        if k in CLV:
+            r = dict(CLV[k])
+            if "lim_c" in r and b.get("kalshi"):     # a buy at his price is only a resting (maker) order if Kalshi was above it
+                r["lim_hit"] = None if round(b["kalshi"] * 100) <= r["lim_c"] else bool(r.get("low_c") is not None and r["low_c"] <= r["lim_c"])
+            if any(b.get(f) != v for f, v in r.items()):
+                b.update(r); changed = True
     for s in st.get("bettors", []):
         xs = [b for b in st.get("bets", []) if b["bettor"] == s["bettor"] and "clv_c" in b and not b.get("pre")]
         new = {"clv": round(sum(b["clv_c"] for b in xs) / len(xs), 2) if xs else None, "clv_n": len(xs),
-               "lim_rate": round(sum(bool(b.get("lim_hit")) for b in xs) / len(xs), 3) if xs else None}
+               "lim_rate": (round(sum(bool(b["lim_hit"]) for b in ls) / len(ls), 3) if (ls := [b for b in xs if b.get("lim_hit") is not None]) else None)}
         if any(s.get(f) != v for f, v in new.items()):
             s.update(new); changed = True
     return changed
