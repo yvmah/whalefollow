@@ -222,16 +222,25 @@ MEDIAN_FIX = {("BreakTheBank", "NFL TOTAL"): (14817.41, 71037.0), ("lightotunnel
               ("primm", "CFB ML"): (3976.74, 5504.0), ("0x2c33", "SOCCER ML"): (3617.0, 6224.0),
               ("hi774c", "NBA SPREAD"): (1878.0, 1275.0), ("chongchong37", "NBA SPREAD"): (10000.0, 7175.0),
               ("gmpm2", "CFB SPREAD"): (5397.4, 4273.0), ("HomeRunHazard", "CBB TOTAL"): (283.0, 496.0)}
-MEDIANS_V = 2
+# Dec 19 recheck (watch list): 0x2c33, JAMJAMJAM4 and xabidaking reset to their recent medians.
+MEDIAN_FIXES = {2: MEDIAN_FIX, 3: {("0x2c33", "SOCCER ML"): (6224.0, 9206.0), ("JAMJAMJAM4", "SOCCER ML"): (1462.0, 1957.0),
+                                   ("xabidaking", "SOCCER ML"): (3045.0, 4487.0)}}
+MEDIANS_V = 3
 _SIZES = (1.0, 0.75, 0.5, 0.375, 0.33, 0.25, 0.165)
 
 def resize_week(st):
     """Resize a saved week to the current medians, drop what falls under the floor, and rebuild its summaries."""
-    if st.get("medians_v", 1) >= MEDIANS_V:
+    v = st.get("medians_v", 1)
+    if v >= MEDIANS_V:
         return False
+    fixes = {}                                # chain every fix newer than this week's (oldest median -> newest)
+    for ver in sorted(MEDIAN_FIXES):
+        if ver > v:
+            for key, (old, new) in MEDIAN_FIXES[ver].items():
+                fixes[key] = (fixes[key][0] if key in fixes else old, new)
     keep = []
     for b in st.get("bets", []):
-        fix = MEDIAN_FIX.get((b["bettor"], b["kind"]))
+        fix = fixes.get((b["bettor"], b["kind"]))
         if fix and b.get("cost"):
             old, new = fix
             was = min(wl.MAX_UNITS, round(b["cost"] / old * 10) / 10) or b["units"]
