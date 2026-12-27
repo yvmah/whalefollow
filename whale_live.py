@@ -42,7 +42,7 @@ BETTORS = {
     "hi774c-watch":       {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1275.0)], "watch": True,
                            "after": 1797907827},   # back on watch from Dec 21 review (bet list 3-5, -3.64u, CLV -2.4c)
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
-    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 4487.0), ("atp", "ML", 0, 3421.0), ("wta", "ML", 0, 3421.0)], "watch": True},   # tennis added Dec 27 screen
+    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 4487.0), ("atp", "ML", 0, 2885.0), ("wta", "ML", 0, 2885.0)], "watch": True},   # tennis added Dec 27 screen; tennis median from $100+ rescreen
     # promoted Dec 10 per Yash: half size from now; full size at the Jan 4 rescreen if still positive over ~100 live bets
     "roldy":              {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "scale": 0.5,
                            "since": 1796920890, "until": 1797622415},   # bet list Dec 10 11:41 AM to Dec 18 review (bets he placed before then stay counted)
