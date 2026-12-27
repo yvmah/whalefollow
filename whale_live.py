@@ -42,7 +42,7 @@ BETTORS = {
     "hi774c-watch":       {"u": "0x21f333307ac6d2e65ac82f014b3dd2b64cbc35e3", "rules": [("nba", "SPREAD", 0, 1275.0)], "watch": True,
                            "after": 1797907827},   # back on watch from Dec 21 review (bet list 3-5, -3.64u, CLV -2.4c)
     # added Dec 7 as watch only (screen of NHL/soccer pregame $1k+ bettors)
-    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 4487.0)], "watch": True},
+    "xabidaking":         {"u": "0x3f985e3a68f88e6ed8da1a22e1a5eda81c8e0aa1", "rules": [("soccer", "ML", 0, 4487.0), ("atp", "ML", 0, 3421.0), ("wta", "ML", 0, 3421.0)], "watch": True},   # tennis added Dec 27 screen
     # promoted Dec 10 per Yash: half size from now; full size at the Jan 4 rescreen if still positive over ~100 live bets
     "roldy":              {"u": "0x3e04fbc51adb75418129f6ce2091ae633070564d", "rules": [("nhl", "ML", 0, 2880.0)], "scale": 0.5,
                            "since": 1796920890, "until": 1797622415},   # bet list Dec 10 11:41 AM to Dec 18 review (bets he placed before then stay counted)
@@ -55,7 +55,11 @@ BETTORS = {
     "HomeRunHazard":      {"u": "0x5268527977f700f9bf9b6d5cd843859e4e70135d", "rules": [("cbb", "TOTAL", 0, 496.0)], "scale": 0.33,
                            "since": 1797622415},   # watch Dec 13-18 (16-10, +11.28u at the old $283 median); 1/3 size, median fixed to $734 at Dec 18 review
     "MAGATheeStallion":   {"u": "0x2b344112f63e69a2e411b0cb7f200cbc0051176e", "rules": [("cbb", "SPREAD", 0, 3071.0)], "watch": True},   # Dec 13 CBB screen
-    "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81)], "watch": True},
+    "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81), ("wta", "ML", 0, 13016.81)], "watch": True},
+    # Dec 27 tennis screen (Jun-Nov 2026, pregame $500+ buys, graded net of Kalshi fee); watch only, judged on 2027 matches
+    "tradecraft":         {"u": "0xde9f7f4e77a1595623ceb58e469f776257ccd43c", "rules": [("atp", "ML", 0, 1620.0), ("wta", "ML", 0, 1620.0)], "watch": True},
+    "Kkunn":              {"u": "0xe7870d0e1bfc65a23e3d66caf00ca1b9129e5034", "rules": [("atp", "ML", 0, 4141.0), ("wta", "ML", 0, 4141.0)], "watch": True},
+    "SineNooneEI":        {"u": "0x38337de21ff0bb0a11a40761507d51e318d633d1", "rules": [("atp", "ML", 0, 7998.0), ("wta", "ML", 0, 7998.0)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
           "sea": "KXSERIEAGAME", "bun": "KXBUNDESLIGAGAME", "fl1": "KXLIGUE1GAME", "mls": "KXMLSGAME",
@@ -66,7 +70,7 @@ SOC_PREFIX = set(SOCCER) | {"fifwc", "ecs", "unl", "fifa", "wcq", "lib", "sud"}
 SER = {"nfl": {"ML": "KXNFLGAME", "SPREAD": "KXNFLSPREAD", "TOTAL": "KXNFLTOTAL"},
        "nba": {"ML": "KXNBAGAME", "SPREAD": "KXNBASPREAD"},
        "cfb": {"ML": "KXNCAAFGAME", "SPREAD": "KXNCAAFSPREAD"}, "nhl": {"ML": "KXNHLGAME"},
-       "cbb": {"ML": "KXNCAAMBGAME", "SPREAD": "KXNCAAMBSPREAD", "TOTAL": "KXNCAAMBTOTAL"}, "atp": {"ML": "KXATPMATCH"}}
+       "cbb": {"ML": "KXNCAAMBGAME", "SPREAD": "KXNCAAMBSPREAD", "TOTAL": "KXNCAAMBTOTAL"}, "atp": {"ML": "KXATPMATCH"}, "wta": {"ML": "KXWTAMATCH"}}
 NFL = {"Cardinals":"ARI","Falcons":"ATL","Ravens":"BAL","Bills":"BUF","Panthers":"CAR","Bears":"CHI","Bengals":"CIN",
        "Browns":"CLE","Cowboys":"DAL","Broncos":"DEN","Lions":"DET","Packers":"GB","Texans":"HOU","Colts":"IND",
        "Jaguars":"JAC","Chiefs":"KC","Chargers":"LAC","Rams":"LAR","Raiders":"LV","Dolphins":"MIA","Vikings":"MIN",
