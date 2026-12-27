@@ -257,7 +257,13 @@ class Engine:
         series = SOCCER.get(p["lg"]) if p["sp"] == "soccer" else SER.get(p["sp"], {}).get(p["k"])
         if not series: return None
         ms = [m for m in self.kmarkets(series) if near(k_date(m["event_ticker"]), p["d"])]
-        ms.sort(key=lambda m: k_date(m["event_ticker"]) != p["d"])   # same-day game first: a team can play back to back (Dec 26 fix)
+        st = self.starts.get(p["cid"])
+        if st:   # closest kickoff first: a team can play back to back, and the two sites date late games differently (Dec 26 fix)
+            def _gap(m):
+                o = m.get("occurrence_datetime") or m.get("expected_expiration_time")
+                try: return abs(datetime.fromisoformat(o.replace("Z", "+00:00")).timestamp() - st) if o else 1e9
+                except ValueError: return 1e9
+            ms.sort(key=_gap)
         ab = ABBR.get(p["sp"])
         title, side = p["title"], p["side"]
         if p["k"] == "ML" and p["sp"] != "soccer":
