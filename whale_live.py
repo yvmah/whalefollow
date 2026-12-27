@@ -58,6 +58,7 @@ BETTORS = {
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81), ("wta", "ML", 0, 13016.81)], "watch": True},
     # Dec 27 tennis screen (Jun-Nov 2026, pregame $500+ buys, graded net of Kalshi fee); watch only, judged on 2027 matches
     "tradecraft":         {"u": "0xde9f7f4e77a1595623ceb58e469f776257ccd43c", "rules": [("atp", "ML", 0, 827.0), ("wta", "ML", 0, 827.0)], "watch": True},   # median from $100+ rescreen (was $1620 at $500+)
+    "Venusian":           {"u": "0x2559b5bae55fc693e15896e816aae2761d8eb2e3", "rules": [("nba", "SPREAD", 0, 484.0)], "watch": True},   # Dec 27 all-sports $100+ screen: 141 pregame bets, +23%, z 2.45, both halves positive
     "Kkunn":              {"u": "0xe7870d0e1bfc65a23e3d66caf00ca1b9129e5034", "rules": [("atp", "ML", 0, 4141.0), ("wta", "ML", 0, 4141.0)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
