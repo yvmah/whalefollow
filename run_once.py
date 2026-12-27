@@ -120,6 +120,10 @@ def american(p):
     if p is None or p <= 0 or p >= 1: return "n/a"
     return f"{-round(p / (1 - p) * 100)}" if p >= .5 else f"+{round((1 - p) / p * 100)}"
 
+def bfa_max(mx):
+    """The same copy-rule max on BFA: no separate fee there, so the all-in Kalshi cost (price + fee) in American odds."""
+    return american(mx + 0.07 * mx * (1 - mx))
+
 def max_price(b):
     """Most you can pay on Kalshi and still follow: his price + 3c, rounded down to a whole cent."""
     return int(round(b["his"] * 100 + 3, 6)) / 100
@@ -153,19 +157,21 @@ def notify(prev, state):
                  f"Haven't bet either side yet? Bet only the net"
                  f"{' (' + stake(b['net_units']) + ' on this side)' if b['net_units'] else ', not this one'}.\n"
                  f"Already bet the other side? Betting this too ends up the same as the net, just more fees.\n"
-                 f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). His price {round(b['his'] * 100, 1)}c", "scales")
+                 f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}), or BFA at {bfa_max(mx)} or better (same line or better). His price {round(b['his'] * 100, 1)}c", "scales")
             sent += 1
         elif b["status"] == "OPEN" and was is None:
             mx = max_price(b)
             push(f"New bet: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b['units'])}"
                  f"{' (' + b['note'] + ')' if b.get('note') else ''}\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
+                 f"Or BFA at {bfa_max(mx)} or better, at this line or a better one.\n"
                  f"His price {round(b['his'] * 100, 1)}c · Kalshi was {round((b.get('kalshi') or 0) * 100)}c", "whale")
             sent += 1
         elif b["status"] == "OPEN" and was == "OPEN" and (old_bet[k].get("title"), old_bet[k].get("side")) != (b.get("title"), b.get("side")):
             mx = max_price(b)
             push(f"Updated: {pick(b)}", f"{b['bettor']} moved his {b['kind']} bet to this line, now {stake(b['units'])} total.\n"
                  f"Bet on Kalshi up to {round(mx * 100)}c ({american(mx)}). Skip above that.\n"
+                 f"Or BFA at {bfa_max(mx)} or better, at this line or a better one.\n"
                  f"Was: {pick(old_bet[k])}. If you already bet that, you don't need both.", "arrows_counterclockwise")
             sent += 1
         elif b["status"] in ("W", "L") and was not in ("W", "L"):
