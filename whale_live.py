@@ -361,6 +361,9 @@ class Engine:
                 break
         # only cache once the copy minute is in the past (otherwise a later candle could change it)
         if px is not None and time.time() > tt + 120: self.price_cache[key] = px
+        if px is None:   # his later fills moved t past the close (market gone): keep the price we first copied at (Dec 26 fix)
+            olds = sorted((k[2], v) for k, v in self.price_cache.items() if k[0] == ticker and k[1] == side)
+            if olds: px = olds[0][1]
         return px
 
     # --- one refresh
