@@ -57,9 +57,8 @@ BETTORS = {
     "MAGATheeStallion":   {"u": "0x2b344112f63e69a2e411b0cb7f200cbc0051176e", "rules": [("cbb", "SPREAD", 0, 3071.0)], "watch": True},   # Dec 13 CBB screen
     "tenniz":             {"u": "0xeae1e3f0da9c9adcdd69c021cd0385d9a6b4a67b", "rules": [("atp", "ML", 0, 13016.81), ("wta", "ML", 0, 13016.81)], "watch": True},
     # Dec 27 tennis screen (Jun-Nov 2026, pregame $500+ buys, graded net of Kalshi fee); watch only, judged on 2027 matches
-    "tradecraft":         {"u": "0xde9f7f4e77a1595623ceb58e469f776257ccd43c", "rules": [("atp", "ML", 0, 1620.0), ("wta", "ML", 0, 1620.0)], "watch": True},
+    "tradecraft":         {"u": "0xde9f7f4e77a1595623ceb58e469f776257ccd43c", "rules": [("atp", "ML", 0, 827.0), ("wta", "ML", 0, 827.0)], "watch": True},   # median from $100+ rescreen (was $1620 at $500+)
     "Kkunn":              {"u": "0xe7870d0e1bfc65a23e3d66caf00ca1b9129e5034", "rules": [("atp", "ML", 0, 4141.0), ("wta", "ML", 0, 4141.0)], "watch": True},
-    "SineNooneEI":        {"u": "0x38337de21ff0bb0a11a40761507d51e318d633d1", "rules": [("atp", "ML", 0, 7998.0), ("wta", "ML", 0, 7998.0)], "watch": True},
 }
 SOCCER = {"epl": "KXEPLGAME", "ucl": "KXUCLGAME", "uel": "KXUELGAME", "uecl": "KXUECLGAME", "lal": "KXLALIGAGAME",
           "sea": "KXSERIEAGAME", "bun": "KXBUNDESLIGAGAME", "fl1": "KXLIGUE1GAME", "mls": "KXMLSGAME",
