@@ -408,6 +408,8 @@ class Engine:
                     if bowl: b["note"] = "bowl game: half size"
                     if p.get("kline") is not None: b["kline"] = p["kline"]
                     kp = self.kalshi_price(series, m["ticker"], kside, p["t_mid"])
+                    res = (m.get("result") or "").lower()            # how it came out, even if we skip it (BFA may have passed)
+                    if res in ("yes", "no"): b["result"] = "W" if res == kside.lower() else "L"
                     if kp is None:
                         b["status"] = "SKIP no Kalshi quote"; bets.append(b); continue
                     b["kalshi"] = round(kp, 4); b["diff_c"] = round((kp - p["wp"]) * 100, 1)
