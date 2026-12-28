@@ -136,6 +136,25 @@ def push(title, body, tags):
     except Exception as e:
         print("ntfy failed:", e)
 
+DROP_ALERT = 0.10   # Dec 28: price 10c+ below his before kickoff usually means news (Duke QB out); alert to check before betting
+
+def flag_drops(prev, state, now=None):
+    """Mark counted open bets whose Kalshi price has fallen DROP_ALERT or more below his price before kickoff.
+    Grading is unchanged (bets are graded at the alert price); this only drives the check-the-news alert."""
+    now = now or time.time()
+    old = {bet_key(b): b.get("drop_since") for b in (prev or {}).get("bets", [])}
+    for b in state["bets"]:
+        b.pop("drop_c", None)
+        if b.get("watch") or b["status"] != "OPEN" or (b.get("kick") or 0) <= now:
+            if old.get(bet_key(b)): b["drop_since"] = old[bet_key(b)]
+            continue
+        px = b.get("mark") if b.get("mark") is not None else b.get("kalshi")
+        if px is not None and b["his"] - px >= DROP_ALERT - 1e-9:
+            b["drop_c"] = round((b["his"] - px) * 100, 1)
+            b["drop_since"] = old.get(bet_key(b)) or int(now)
+        elif old.get(bet_key(b)):
+            b["drop_since"] = old[bet_key(b)]
+
 def notify(prev, state):
     """Phone alerts for bets that are new or newly settled since the last run (same week only)."""
     if not NTFY or not prev or (prev.get("from"), prev.get("to")) != (state.get("from"), state.get("to")):
@@ -143,6 +162,7 @@ def notify(prev, state):
     # only bets that were already counted: a bettor moving from watch to the bet list alerts his open bets as new
     old = {bet_key(b): b["status"] for b in prev.get("bets", []) if not b.get("watch")}
     old_bet = {bet_key(b): b for b in prev.get("bets", []) if not b.get("watch")}
+    old_drop = {bet_key(b): b.get("drop_since") for b in prev.get("bets", [])}
     week = sum(b.get("u_pnl") or 0 for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
     week_usd = sum(won_usd(b) for b in state["bets"] if b["status"] in ("W", "L") and not b.get("watch"))
     sent = 0
@@ -150,6 +170,12 @@ def notify(prev, state):
         if b.get("watch") or b["status"].startswith("SKIP"):
             continue
         k, was = bet_key(b), old.get(bet_key(b))
+        if b["status"] == "OPEN" and b.get("drop_c") and not old_drop.get(k):
+            px = b["his"] - b["drop_c"] / 100
+            push(f"Check news first: {pick(b)}", f"{b['bettor']} · {b['kind']} · {stake(b.get('net_units') if b.get('net_units') is not None else b['units'])}\n"
+                 f"Kalshi is now {round(px * 100)}c, {b['drop_c']:g}c below his {round(b['his'] * 100, 1)}c. A drop this big before the game usually means news he didn't have "
+                 f"(injury, QB out, opt-outs). If there's real news, skip it. If there's none, it's a better price than he got.", "warning")
+            sent += 1
         if b["status"] == "OPEN" and was is None and b.get("net_units") is not None:
             mx = max_price(b)
             push(f"New bet (opposite sides): {pick(b)}", f"{b['bettor']} · {b['kind']} · {b['units']:g}u\n"
@@ -446,6 +472,7 @@ def main():
     state = json.loads(eng.snapshot())
     apply_netting(state["bets"])
     add_clv(state)
+    flag_drops(prev, state)
     state["source"] = "github-actions"
     lw = last_week(frm)
     if lw:
