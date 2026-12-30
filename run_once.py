@@ -289,6 +289,12 @@ def resize_week(st):
             b["units"] = u
         keep.append(b)
     st["bets"] = keep
+    rebuild_week(st)
+    return True
+
+def rebuild_week(st):
+    """Recompute a saved week's per-bettor summaries and timeline from its bets, and stamp the median version."""
+    keep = st["bets"]
     for s in st.get("bettors", []):
         mine = [b for b in keep if b["bettor"] == s["bettor"]]
         g = [b for b in mine if b["status"] in ("W", "L") and not b.get("pre")]
@@ -307,7 +313,6 @@ def resize_week(st):
         tl.append({"t": b.get("settled"), "cum": round(cum, 2), "bettor": b["bettor"], "bet": f'{b["side"]} ({b["title"]})', "u": b.get("u_pnl")})
     st["timeline"] = tl
     st["medians_v"] = MEDIANS_V
-    return True
 
 # ---- closing line value and limit-order check (Dec 19) -----------------------------------------------
 # For every bet once its game starts: the Kalshi price for our side at kickoff (close_c), how far it moved from the
@@ -396,6 +401,49 @@ def prune_history():
             changed = True
     return changed
 
+# Dec 30: finish_last_week saved fresh snapshots without medians_v, so prune_history re-applied every median fix to bets
+# already sized at current medians, shrinking or dropping them (and re-sending Won alerts each run). Restore both weeks
+# from their last snapshot before the double resize, grade anything still open from Kalshi, then stamp them.
+REPAIRS = {"2026-12-16": "c6b44cf6d37c872f21a3013f3aa4013603535210",
+           "2026-12-23": "0c6ccc37ce856507e4c37bf9e6a550e767bee75d"}
+
+def repair_weeks():
+    changed = False
+    for wk, sha in REPAIRS.items():
+        path = os.path.join(HIST, f"{wk}.json")
+        try:
+            if json.load(open(path)).get("repaired") == "dec30":
+                continue
+            st = json.loads(urllib.request.urlopen(
+                f"https://raw.githubusercontent.com/yvmah/whalefollow/{sha}/docs/history/{wk}.json", timeout=30).read())
+        except Exception as e:
+            print("repair skipped", wk, e)
+            continue
+        for b in st["bets"]:
+            if b["status"] != "OPEN" or not b.get("ticker") or not b.get("kalshi"):
+                continue
+            try:
+                m = wl.get_json(f"{wl.KAL}/markets/{b['ticker']}")["market"]
+            except Exception as e:
+                print("repair: no market", b["ticker"], e)
+                continue
+            res = (m.get("result") or "").lower()
+            if res not in ("yes", "no"):
+                continue
+            kp, u, win = b["kalshi"], b["units"], res == b["kside"].lower()
+            b["u_pnl"] = round((u * (1 - kp) / kp if win else -u) - u * 0.07 * (1 - kp), 2)
+            b["status"] = "W" if win else "L"
+            ct = m.get("close_time") or m.get("expiration_time")
+            b["settled"] = int(datetime.fromisoformat(ct.replace("Z", "+00:00")).timestamp()) if ct else b.get("kick")
+        prune_small(st)
+        apply_netting(st["bets"])
+        rebuild_week(st)
+        st["repaired"] = "dec30"
+        json.dump(st, open(path, "w"), separators=(",", ":"))
+        print("repaired", wk, len(st["bets"]), "bets")
+        changed = True
+    return changed
+
 def finish_last_week(frm, starts, prices):
     """The week rolls at Tuesday 8 PM ET, before Tuesday's late games end. Keep grading the week that just
     finished until nothing is open (or 3 days pass), saving it to docs/history/<from>.json and sending the
@@ -420,7 +468,7 @@ def finish_last_week(frm, starts, prices):
     eng.refresh()
     st = json.loads(eng.snapshot())
     apply_netting(st["bets"])
-    st.update(source="final-week", built=int(time.time()))
+    st.update(source="final-week", built=int(time.time()), medians_v=MEDIANS_V)   # already at current medians (Dec 30 fix)
     print("last week:", sum(b["status"] == "OPEN" for b in st["bets"]), "still open; alerts sent:", notify(old, st))
     os.makedirs(HIST, exist_ok=True)
     json.dump(st, open(path, "w"), separators=(",", ":"))
@@ -463,7 +511,8 @@ def main():
         pass
     t0 = time.time()
     try:
-        last_changed = prune_history()
+        last_changed = repair_weeks()
+        last_changed = prune_history() or last_changed
         last_changed = finish_last_week(frm, eng.starts, eng.price_cache) or last_changed
     except Exception as e:
         last_changed = False
@@ -474,6 +523,7 @@ def main():
     add_clv(state)
     flag_drops(prev, state)
     state["source"] = "github-actions"
+    state["medians_v"] = MEDIANS_V
     lw = last_week(frm)
     if lw:
         state["last_week"] = lw          # last week's final results ride along for 3 days (Fairline settles from it)
